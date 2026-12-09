@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HIGHWAY VOCAB — 3D Vocabulary Driving Game</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+    body {
+      overflow: hidden;
+      background-color: #79b8ff;
+      color: #fff;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* HUD OVERLAY */
+    #ui {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 22px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .stat-card {
+      background: rgba(20, 29, 48, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(12px);
+      padding: 10px 18px;
+      border-radius: 16px;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.28);
+      min-width: 145px;
+    }
+    .stat-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #93c5fd;
+      text-transform: uppercase;
+    }
+    .stat-value {
+      font-size: 24px;
+      font-weight: 900;
+      color: #fff;
+    }
+    .streak-text {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fde047;
+      margin-top: 2px;
+    }
+
+    /* THẺ CÂU HỎI CHÍNH GIỮA GIỐNG SKY RUNNER */
+    .prompt-card {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 660px;
+      background: rgba(34, 44, 66, 0.88);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(14px);
+      border-radius: 22px;
+      padding: 14px 20px 16px 20px;
+      box-shadow: 0 16px 38px rgba(15, 23, 42, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .prompt-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      text-align: center;
+    }
+    .prompt-tag {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      color: #cbd5e1;
+      text-transform: uppercase;
+    }
+    .prompt-meaning {
+      font-size: 26px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #818cf8, #e879f9, #f472b6);
+      border-radius: 999px;
+      transition: width 0.04s linear;
+    }
+
+    .lane-pills {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .lane-pill {
+      padding: 10px 8px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #f8fafc;
+      text-align: center;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lane-pill[data-lane="0"] {
+      background: rgba(37, 99, 235, 0.32);
+      border-color: rgba(96, 165, 250, 0.7);
+    }
+    .lane-pill[data-lane="1"] {
+      background: rgba(124, 58, 237, 0.32);
+      border-color: rgba(192, 132, 252, 0.7);
+    }
+    .lane-pill[data-lane="2"] {
+      background: rgba(13, 148, 136, 0.32);
+      border-color: rgba(45, 212, 191, 0.7);
+    }
+    .lane-pill.active[data-lane="0"] {
+      background: rgba(59, 130, 246, 0.85);
+      border-color: #ffffff;
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.75);
+      transform: translateY(-2px);
+    }
+    .lane-pill.active[data-lane="1"] {
+      background: rgba(139, 92, 246, 0.88);
+      border-color: #ffffff;
+      box-shadow: 0 0 18px rgba(139, 92, 246, 0.75);
+      transform: translateY(-2px);
+    }
+    .lane-pill.active[data-lane="2"] {
+      background: rgba(20, 184, 166, 0.88);
+      border-color: #ffffff;
+      box-shadow: 0 0 18px rgba(20, 184, 166, 0.75);
+      transform: translateY(-2px);
+    }
+    .lane-pill:hover {
+      transform: translateY(-2px);
+    }
+
+    /* PHẢI: MẠNG & TỐC ĐỘ */
+    .right-card {
+      background: rgba(20, 29, 48, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(12px);
+      padding: 10px 16px;
+      border-radius: 16px;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.28);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      min-width: 155px;
+    }
+    .lives-row {
+      display: flex;
+      gap: 5px;
+      font-size: 20px;
+    }
+    .heart {
+      transition: transform 0.2s, opacity 0.2s;
+    }
+    .heart.lost {
+      opacity: 0.22;
+      filter: grayscale(1);
+      transform: scale(0.8);
+    }
+    .speed-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+    .mute-btn {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .mute-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* POPUP PHÁN QUYẾT */
+    #feedback-popup {
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.75);
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      opacity: 0;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      text-align: center;
+    }
+    #feedback-popup.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+
+    .bottom-hint {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: #f8fafc;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(8px);
+      padding: 6px 18px;
+      border-radius: 999px;
+      align-self: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    }
+    .bottom-hint span {
+      color: #fde047;
+      font-weight: 800;
+    }
+
+    /* START & GAME OVER MODALS */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: radial-gradient(circle at 50% 35%, rgba(30, 58, 138, 0.72), rgba(15, 23, 42, 0.9));
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      pointer-events: auto;
+    }
+    .modal-box {
+      max-width: 500px;
+      width: 100%;
+      background: rgba(20, 29, 48, 0.94);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border-radius: 26px;
+      padding: 32px 28px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+    .modal-box h1 {
+      font-size: 38px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #60a5fa, #c084fc, #2dd4bf);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+    .modal-box p {
+      color: #cbd5e1;
+      font-size: 15px;
+      line-height: 1.6;
+      margin-bottom: 22px;
+    }
+    .controls-list {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .ctrl-item {
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+    .ctrl-item strong {
+      display: block;
+      font-size: 15px;
+      color: #38bdf8;
+      margin-bottom: 3px;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .summary-item {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 12px 8px;
+      border-radius: 14px;
+    }
+    .summary-item .num {
+      font-size: 24px;
+      font-weight: 900;
+      color: #fde047;
+    }
+    .summary-item .lbl {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .primary-btn {
+      width: 100%;
+      padding: 15px 32px;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #0f172a;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.4);
+      transition: transform 0.14s, box-shadow 0.14s;
+    }
+    .primary-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(52, 211, 153, 0.55);
+    }
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 780px) {
+      #ui { padding: 12px; }
+      .top-bar { flex-wrap: wrap; justify-content: center; }
+      .stat-card { order: 1; min-width: 120px; padding: 8px 12px; }
+      .right-card { order: 2; min-width: 120px; padding: 8px 12px; }
+      .prompt-card { order: 3; padding: 10px 12px; }
+      .prompt-meaning { font-size: 21px; }
+      .lane-pill { font-size: 13px; padding: 8px 4px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+
+  <div id="ui">
+    <div class="top-bar">
+      <div class="stat-card">
+        <div class="stat-row">
+          <span class="stat-label">ĐIỂM</span>
+          <span class="stat-value" id="score">0</span>
+        </div>
+        <div class="streak-text" id="streak">🔥 Chuỗi: 0</div>
+      </div>
+
+      <div class="prompt-card">
+        <div class="prompt-header">
+          <span class="prompt-tag">LÁI VÀO TỪ MANG NGHĨA</span>
+          <span class="prompt-meaning" id="meaning-text">bài tập</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div class="lane-pills" id="lane-pills">
+          <button class="lane-pill" data-lane="0">assignment</button>
+          <button class="lane-pill active" data-lane="1">strict</button>
+          <button class="lane-pill" data-lane="2">half-brother</button>
+        </div>
+      </div>
+
+      <div class="right-card">
+        <div class="lives-row" id="lives-row">
+          <span class="heart">❤️</span>
+          <span class="heart">❤️</span>
+          <span class="heart">❤️</span>
+          <span class="heart">❤️</span>
+        </div>
+        <div class="speed-row">
+          <span id="speed-text">⚡ 72 km/h</span>
+          <button class="mute-btn" id="mute-btn">🔊</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="feedback-popup">CHÍNH XÁC!</div>
+
+    <div class="bottom-hint">
+      Dùng phím <span>← →</span> (hoặc <span>A / D</span>), phím <span>1 2 3</span> hoặc <span>bấm vào thẻ từ</span> để chuyển làn!
+    </div>
+  </div>
+
+  <!-- MÀN HÌNH BẮT ĐẦU -->
+  <div class="modal-overlay" id="start-screen">
+    <div class="modal-box">
+      <h1>HIGHWAY VOCAB 3D</h1>
+      <p>
+        Đọc nghĩa tiếng Việt ở trên và lái chiếc xe mui trần vào đúng làn đường có từ tiếng Anh tương ứng trước khi chạm cổng!
+      </p>
+      <div class="controls-list">
+        <div class="ctrl-item"><strong>← / →</strong>Chuyển làn nhanh</div>
+        <div class="ctrl-item"><strong>Click Thẻ</strong>Chọn thẳng làn</div>
+        <div class="ctrl-item"><strong>4 ❤️ Mạng</strong>Sai mất 1 tim</div>
+      </div>
+      <button class="primary-btn" id="start-btn">LÊN XE XUẤT PHÁT</button>
+    </div>
+  </div>
+
+  <!-- MÀN HÌNH KẾT THÚC -->
+  <div class="modal-overlay hidden" id="gameover-screen">
+    <div class="modal-box">
+      <h1>HOÀN THÀNH CHẶNG ĐUA!</h1>
+      <p>Chú cún ALA đã hoàn thành chuyến đi ôn tập từ vựng rồi!</p>
+      <div class="summary-grid">
+        <div class="summary-item">
+          <div class="num" id="final-score">0</div>
+          <div class="lbl">TỔNG ĐIỂM</div>
+        </div>
+        <div class="summary-item">
+          <div class="num" id="final-correct">0</div>
+          <div class="lbl">TỪ ĐÚNG</div>
+        </div>
+        <div class="summary-item">
+          <div class="num" id="final-streak">0</div>
+          <div class="lbl">CHUỖI TỐT NHẤT</div>
+        </div>
+      </div>
+      <button class="primary-btn" id="restart-btn">CHƠI LẠI NGAY</button>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // ==========================================
+    // 1. BỘ TỪ VỰNG MẪU (40 CẶP TỪ ANH - VIỆT)
+    // ==========================================
+    const VOCAB_DECK = [
+      { en: 'assignment', vi: 'bài tập' },
+      { en: 'strict', vi: 'nghiêm khắc' },
+      { en: 'half-brother', vi: 'anh em cùng cha khác mẹ' },
+      { en: 'scholarship', vi: 'học bổng' },
+      { en: 'confidence', vi: 'sự tự tin' },
+      { en: 'environment', vi: 'môi trường' },
+      { en: 'volunteer', vi: 'tình nguyện viên' },
+      { en: 'curious', vi: 'tò mò' },
+      { en: 'deadline', vi: 'hạn chót' },
+      { en: 'journey', vi: 'hành trình' },
+      { en: 'achieve', vi: 'đạt được' },
+      { en: 'schedule', vi: 'lịch trình' },
+      { en: 'creativity', vi: 'sự sáng tạo' },
+      { en: 'improve', vi: 'cải thiện' },
+      { en: 'generous', vi: 'hào phóng' },
+      { en: 'opportunity', vi: 'cơ hội' },
+      { en: 'challenge', vi: 'thử thách' },
+      { en: 'adventure', vi: 'chuyến phiêu lưu' },
+      { en: 'independent', vi: 'độc lập' },
+      { en: 'knowledge', vi: 'kiến thức' },
+      { en: 'patient', vi: 'kiên nhẫn' },
+      { en: 'neighbor', vi: 'hàng xóm' },
+      { en: 'celebrate', vi: 'ăn mừng' },
+      { en: 'decision', vi: 'quyết định' },
+      { en: 'reliable', vi: 'đáng tin cậy' },
+      { en: 'habit', vi: 'thói quen' },
+      { en: 'memory', vi: 'ký ức' },
+      { en: 'balance', vi: 'cân bằng' },
+      { en: 'succeed', vi: 'thành công' },
+      { en: 'grateful', vi: 'biết ơn' },
+      { en: 'strategy', vi: 'chiến lược' },
+      { en: 'experience', vi: 'kinh nghiệm' },
+      { en: 'discover', vi: 'khám phá' },
+      { en: 'solution', vi: 'giải pháp' },
+      { en: 'library', vi: 'thư viện' },
+      { en: 'attitude', vi: 'thái độ' },
+      { en: 'support', vi: 'ủng hộ' },
+      { en: 'prepare', vi: 'chuẩn bị' },
+      { en: 'flexible', vi: 'linh hoạt' },
+      { en: 'graduate', vi: 'tốt nghiệp' }
+    ];
+
+    // ==========================================
+    // 2. ÂM THANH (WEB AUDIO API)
+    // ==========================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      init() {
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      playSteer() {
+        if (!this.ctx || this.muted) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(320, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(480, this.ctx.currentTime + 0.06);
+        gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.07);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.08);
+      }
+      playCorrect() {
+        if (!this.ctx || this.muted) return;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const t = this.ctx.currentTime + i * 0.045;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.14, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.24);
+        });
+      }
+      playWrong() {
+        if (!this.ctx || this.muted) return;
+        [200, 130].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          const t = this.ctx.currentTime + i * 0.08;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.14, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.22);
+        });
+      }
+    }
+    const sound = new SoundEngine();
+
+    // ==========================================
+    // 3. KHỞI TẠO SCENE, BẦU TRỜI & ÁNH SÁNG TƯƠI SÁNG
+    // ==========================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(0xdaf0ff, 35, 115);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 180);
+    camera.position.set(0, 4.3, 8.8);
+    camera.lookAt(0, 1.5, -14);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    container.appendChild(renderer.domElement);
+
+    // Bầu trời xanh sáng giống Sky Runner
+    const skyGeo = new THREE.SphereGeometry(140, 32, 24);
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        topColor: { value: new THREE.Color(0x4b92e8) },
+        midColor: { value: new THREE.Color(0x8ec8fc) },
+        horizonColor: { value: new THREE.Color(0xeaf7ff) }
+      },
+      vertexShader: `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 topColor;
+        uniform vec3 midColor;
+        uniform vec3 horizonColor;
+        varying vec3 vWorldPos;
+        void main() {
+          float h = normalize(vWorldPos).y;
+          vec3 col = mix(horizonColor, midColor, smoothstep(0.0, 0.22, h));
+          col = mix(col, topColor, smoothstep(0.22, 0.72, h));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x8bb0d8, 1.15);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff9ee, 1.65);
+    sunLight.position.set(16, 26, 14);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 80;
+    sunLight.shadow.camera.left = -22;
+    sunLight.shadow.camera.right = 22;
+    sunLight.shadow.camera.top = 25;
+    sunLight.shadow.camera.bottom = -25;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    // ==========================================
+    // 4. ĐƯỜNG CAO TỐC 3 LÀN, MÂY & CẢNH QUAN HAI BÊN
+    // ==========================================
+    const LANE_X = [-3.3, 0, 3.3];
+    const ROAD_WIDTH = 10.6;
+    const ROAD_LENGTH = 150;
+
+    // Nền đất/biển mây sáng hai bên đường
+    const groundMat = new THREE.MeshStandardMaterial({
+      color: 0xcbe9fc,
+      roughness: 0.9
+    });
+    const groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(320, 220), groundMat);
+    groundPlane.rotation.x = -Math.PI / 2;
+    groundPlane.position.set(0, -0.35, -45);
+    groundPlane.receiveShadow = true;
+    scene.add(groundPlane);
+
+    // Mặt đường 3 làn (xám xanh tím mịn giống Sky Runner)
+    const roadGroup = new THREE.Group();
+    scene.add(roadGroup);
+
+    const roadMat = new THREE.MeshStandardMaterial({
+      color: 0x6b7aa1,
+      roughness: 0.72,
+      metalness: 0.08
+    });
+    const roadMesh = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH, 0.35, ROAD_LENGTH), roadMat);
+    roadMesh.position.set(0, -0.175, -52);
+    roadMesh.receiveShadow = true;
+    roadGroup.add(roadMesh);
+
+    // Lan can xanh dương 2 bên mép đường
+    const railMat = new THREE.MeshStandardMaterial({
+      color: 0x2563eb,
+      roughness: 0.35,
+      metalness: 0.25
+    });
+    [-ROAD_WIDTH / 2 - 0.22, ROAD_WIDTH / 2 + 0.22].forEach((rx) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.55, ROAD_LENGTH), railMat);
+      rail.position.set(rx, 0.14, -52);
+      rail.receiveShadow = true;
+      roadGroup.add(rail);
+    });
+
+    // Vạch kẻ phân làn chuyển động
+    const dashLines = [];
+    const dashGeo = new THREE.PlaneGeometry(0.18, 3.2);
+    const dashMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+    for (let z = 12; z >= -120; z -= 8) {
+      [-1.65, 1.65].forEach((lx) => {
+        const dash = new THREE.Mesh(dashGeo, dashMat);
+        dash.rotation.x = -Math.PI / 2;
+        dash.position.set(lx, 0.015, z);
+        roadGroup.add(dash);
+        dashLines.push(dash);
+      });
+    }
+
+    // Cây xanh & cột đèn trang trí hai bên đường tạo cảm giác tốc độ
+    const roadsideProps = [];
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x7c4a26, roughness: 0.85 });
+    const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.7 });
+    const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.7 });
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+    for (let i = 0; i < 18; i++) {
+      const zPos = 10 - i * 8;
+      [-1, 1].forEach((side) => {
+        const propGroup = new THREE.Group();
+        const xOff = side * (ROAD_WIDTH / 2 + 1.8 + (i % 2) * 1.4);
+
+        if (i % 2 === 0) {
+          // Cây xanh low-poly tươi tắn
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 1.4, 8), trunkMat);
+          trunk.position.y = 0.7;
+          trunk.castShadow = true;
+          const crown1 = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.0, 8), leafMat1);
+          crown1.position.y = 2.0;
+          crown1.castShadow = true;
+          const crown2 = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.6, 8), leafMat2);
+          crown2.position.y = 2.9;
+          crown2.castShadow = true;
+          propGroup.add(trunk, crown1, crown2);
+        } else {
+          // Cột đèn đường hiện đại
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4.2, 8), poleMat);
+          pole.position.y = 2.1;
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.1, 0.1), poleMat);
+          arm.position.set(-side * 0.5, 4.1, 0);
+          const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, 0.25), lampMat);
+          bulb.position.set(-side * 0.85, 4.02, 0);
+          propGroup.add(pole, arm, bulb);
+        }
+
+        propGroup.position.set(xOff, -0.35, zPos);
+        scene.add(propGroup);
+        roadsideProps.push(propGroup);
+      });
+    }
+
+    // Mây bồng bềnh trên bầu trời
+    const clouds = [];
+    const cloudMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.9,
+      metalness: 0
+    });
+    for (let i = 0; i < 16; i++) {
+      const cloud = new THREE.Group();
+      const puffs = 3 + Math.floor(Math.random() * 3);
+      for (let p = 0; p < puffs; p++) {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(1.4 + Math.random() * 1.1, 14, 12), cloudMat);
+        puff.position.set((p - puffs / 2) * 1.6, Math.random() * 0.6, (Math.random() - 0.5) * 0.8);
+        puff.scale.set(1.2, 0.8, 0.8);
+        cloud.add(puff);
+      }
+      cloud.position.set(
+        (Math.random() > 0.5 ? 1 : -1) * (10 + Math.random() * 28),
+        9 + Math.random() * 10,
+        -10 - Math.random() * 85
+      );
+      scene.add(cloud);
+      clouds.push(cloud);
+    }
+
+    // ==========================================
+    // 5. XE MUI TRẦN THỂ THAO 3D + TÀI XẾ CÚN ALA
+    // ==========================================
+    const carGroup = new THREE.Group();
+    carGroup.position.set(0, 0, 2.2);
+    scene.add(carGroup);
+
+    const carBodyGroup = new THREE.Group();
+    carGroup.add(carBodyGroup);
+
+    const carPaintMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf24e16,
+      roughness: 0.22,
+      metalness: 0.25,
+      clearcoat: 0.95,
+      clearcoatRoughness: 0.1
+    });
+    const carNavyMat = new THREE.MeshStandardMaterial({
+      color: 0x182544,
+      roughness: 0.4,
+      metalness: 0.35
+    });
+    const carWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.82 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.18 });
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xbae6fd,
+      transparent: true,
+      opacity: 0.55,
+      roughness: 0.1,
+      metalness: 0.1
+    });
+    const tailLightMat = new THREE.MeshStandardMaterial({
+      color: 0xff2a4b,
+      emissive: 0xff1e3c,
+      emissiveIntensity: 1.4
+    });
+
+    // Khung gầm & Thân xe thể thao
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.52, 3.55), carPaintMat);
+    chassis.position.set(0, 0.52, 0);
+    chassis.castShadow = true;
+    carBodyGroup.add(chassis);
+
+    // Mũi xe vát khí động học phía trước (-Z)
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.22, 1.35), carPaintMat);
+    hood.position.set(0, 0.72, -1.05);
+    hood.rotation.x = 0.08;
+    hood.castShadow = true;
+    carBodyGroup.add(hood);
+
+    // Sọc đua trắng-navy chạy dọc xe
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, 1.38), carWhiteMat);
+    stripe.position.set(0, 0.84, -1.05);
+    stripe.rotation.x = 0.08;
+    carBodyGroup.add(stripe);
+
+    // Khoang nội thất tối bên trong xe mui trần
+    const cockpit = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.32, 1.45), carNavyMat);
+    cockpit.position.set(0, 0.72, 0.18);
+    carBodyGroup.add(cockpit);
+
+    // Kính chắn gió nghiêng
+    const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.48, 0.06), glassMat);
+    windshield.position.set(0, 0.98, -0.48);
+    windshield.rotation.x = -0.58;
+    carBodyGroup.add(windshield);
+
+    const windFrame = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.06, 0.08), carNavyMat);
+    windFrame.position.set(0, 1.18, -0.35);
+    carBodyGroup.add(windFrame);
+
+    // Đuôi xe, cánh gió & đèn hậu LED
+    const spoilerWing = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.07, 0.34), carNavyMat);
+    spoilerWing.position.set(0, 1.02, 1.62);
+    spoilerWing.castShadow = true;
+    carBodyGroup.add(spoilerWing);
+
+    [-0.55, 0.55].forEach((sx) => {
+      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 0.18), carNavyMat);
+      strut.position.set(sx, 0.88, 1.60);
+      carBodyGroup.add(strut);
+
+      const tailLight = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.06), tailLightMat);
+      tailLight.position.set(sx, 0.62, 1.78);
+      carBodyGroup.add(tailLight);
+    });
+
+    // Biển số xe "ALA-01" ở phía sau
+    const plateCanvas = document.createElement('canvas');
+    plateCanvas.width = 256;
+    plateCanvas.height = 96;
+    const pCtx = plateCanvas.getContext('2d');
+    pCtx.fillStyle = '#ffffff';
+    pCtx.fillRect(0, 0, 256, 96);
+    pCtx.strokeStyle = '#182544';
+    pCtx.lineWidth = 8;
+    pCtx.strokeRect(4, 4, 248, 88);
+    pCtx.fillStyle = '#182544';
+    pCtx.font = '900 50px Arial, sans-serif';
+    pCtx.textAlign = 'center';
+    pCtx.textBaseline = 'middle';
+    pCtx.fillText('ALA-01', 128, 50);
+    const plateTex = new THREE.CanvasTexture(plateCanvas);
+    plateTex.colorSpace = THREE.SRGBColorSpace;
+    const plateMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.56, 0.20),
+      new THREE.MeshBasicMaterial({ map: plateTex })
+    );
+    plateMesh.position.set(0, 0.45, 1.79);
+    carBodyGroup.add(plateMesh);
+
+    // Ống xả + Ngọn lửa Turbo phía sau xe
+    const turboFlames = [];
+    const flameMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.75
+    });
+    [-0.36, 0.36].forEach((ex) => {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.25, 12), rimMat);
+      pipe.rotation.x = Math.PI / 2;
+      pipe.position.set(ex, 0.32, 1.82);
+      carBodyGroup.add(pipe);
+
+      const flameGeo = new THREE.ConeGeometry(0.085, 0.55, 10);
+      flameGeo.translate(0, -0.275, 0);
+      const flame = new THREE.Mesh(flameGeo, flameMat);
+      flame.rotation.x = -Math.PI / 2;
+      flame.position.set(ex, 0.32, 1.92);
+      carBodyGroup.add(flame);
+      turboFlames.push(flame);
+    });
+
+    // 4 Bánh xe xoay theo tốc độ
+    const wheels = [];
+    const wheelPositions = [
+      [-0.92, 0.36, -1.12], [0.92, 0.36, -1.12],
+      [-0.92, 0.36,  1.12], [0.92, 0.36,  1.12]
+    ];
+    wheelPositions.forEach(([wx, wy, wz]) => {
+      const wGroup = new THREE.Group();
+      wGroup.position.set(wx, wy, wz);
+
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.26, 20), tireMat);
+      tire.rotation.z = Math.PI / 2;
+      tire.castShadow = true;
+
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.28, 12), rimMat);
+      hub.rotation.z = Math.PI / 2;
+
+      wGroup.add(tire, hub);
+      carGroup.add(wGroup);
+      wheels.push(wGroup);
+    });
+
+    // Chú cún tốt nghiệp ALA ngồi lái xe trong buồng lái!
+    const driverPuppy = new THREE.Group();
+    driverPuppy.position.set(0, 0.84, 0.22);
+    carBodyGroup.add(driverPuppy);
+
+    const furBrownMat = new THREE.MeshStandardMaterial({ color: 0x7a3f1c, roughness: 0.8 });
+    const furDarkMat = new THREE.MeshStandardMaterial({ color: 0x5c2e12, roughness: 0.85 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.4 });
+
+    const driverTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.42, 18), carNavyMat);
+    driverTorso.position.y = 0.14;
+    driverPuppy.add(driverTorso);
+
+    const driverHead = new THREE.Group();
+    driverHead.position.y = 0.48;
+    driverPuppy.add(driverHead);
+
+    const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 20), furBrownMat);
+    pHead.scale.set(1.12, 0.96, 0.96);
+    driverHead.add(pHead);
+
+    // Tai cún xù tung bay theo gió
+    const earL = new THREE.Mesh(new THREE.CapsuleGeometry(0.10, 0.18, 8, 12), furDarkMat);
+    earL.position.set(-0.36, 0.0, 0.04);
+    earL.rotation.z = 0.45;
+    const earR = new THREE.Mesh(new THREE.CapsuleGeometry(0.10, 0.18, 8, 12), furDarkMat);
+    earR.position.set(0.36, 0.0, 0.04);
+    earR.rotation.z = -0.45;
+    driverHead.add(earL, earR);
+
+    // Mũ cử nhân + tua rua vàng bay phấp phới
+    const dCapSkull = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.25, 0.15, 20), carNavyMat);
+    dCapSkull.position.y = 0.25;
+    const dCapBoard = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.03, 0.56), carNavyMat);
+    dCapBoard.position.y = 0.33;
+    dCapBoard.rotation.y = Math.PI / 4;
+    const dCapBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 12), goldMat);
+    dCapBtn.position.y = 0.35;
+    driverHead.add(dCapSkull, dCapBoard, dCapBtn);
+
+    const dTassel = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.18, 10), goldMat);
+    dTassel.position.set(0.34, 0.22, 0.08);
+    dTassel.rotation.x = 0.4; // Bay nhẹ về sau theo gió
+    driverHead.add(dTassel);
+
+    // Bóng đổ mềm dưới gầm xe
+    const carShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.3, 4.1),
+      new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.28 })
+    );
+    carShadow.rotation.x = -Math.PI / 2;
+    carShadow.position.set(0, 0.02, 0);
+    carGroup.add(carShadow);
+
+    // ==========================================
+    // 6. HỆ THỐNG CỔNG TỪ VỰNG 3D (3 LÀN)
+    // ==========================================
+    const GATE_COLORS = [
+      { border: '#2563eb', dark: '#1e3a8a', hex: 0x2563eb }, // Làn 0: Xanh dương
+      { border: '#7c3aed', dark: '#4c1d95', hex: 0x7c3aed }, // Làn 1: Tím
+      { border: '#0d9488', dark: '#115e59', hex: 0x0d9488 }  // Làn 2: Xanh ngọc
+    ];
+
+    function createSignTexture(word, laneIndex) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 280;
+      const c = canvas.getContext('2d');
+      const theme = GATE_COLORS[laneIndex];
+
+      // Khung viền màu
+      c.fillStyle = theme.border;
+      c.beginPath();
+      c.roundRect(0, 0, 512, 280, 28);
+      c.fill();
+
+      // Màn hình trắng bên trong
+      c.fillStyle = '#ffffff';
+      c.beginPath();
+      c.roundRect(22, 22, 468, 236, 18);
+      c.fill();
+
+      // Chữ tiếng Anh tự động co vừa khung (không bị ngắt chữ xấu)
+      c.fillStyle = '#0f172a';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+
+      let fontSize = 72;
+      c.font = `900 ${fontSize}px "Segoe UI", Arial, sans-serif`;
+      while (c.measureText(word).width > 420 && fontSize > 32) {
+        fontSize -= 4;
+        c.font = `900 ${fontSize}px "Segoe UI", Arial, sans-serif`;
+      }
+      c.fillText(word, 256, 144);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createWordGate(options, correctLane) {
+      const gateGroup = new THREE.Group();
+      gateGroup.position.set(0, 0, -90);
+
+      options.forEach((word, laneIdx) => {
+        const theme = GATE_COLORS[laneIdx];
+        const lx = LANE_X[laneIdx];
+
+        const postMat = new THREE.MeshStandardMaterial({ color: theme.dark, roughness: 0.4, metalness: 0.3 });
+        const frameMat = new THREE.MeshStandardMaterial({ color: theme.hex, roughness: 0.35, metalness: 0.2 });
+
+        // Chân trụ bảng hiệu
+        const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 0.9, 12), postMat);
+        stand.position.set(lx, 0.45, 0);
+        stand.castShadow = true;
+        gateGroup.add(stand);
+
+        // Khung biển báo 3D
+        const boardBox = new THREE.Mesh(new THREE.BoxGeometry(2.95, 1.68, 0.22), frameMat);
+        boardBox.position.set(lx, 1.55, 0);
+        boardBox.castShadow = true;
+        gateGroup.add(boardBox);
+
+        // Mặt biển báo hiển thị chữ
+        const tex = createSignTexture(word, laneIdx);
+        const screenMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.85, 1.56),
+          new THREE.MeshBasicMaterial({ map: tex })
+        );
+        screenMesh.position.set(lx, 1.55, 0.12);
+        gateGroup.add(screenMesh);
+      });
+
+      scene.add(gateGroup);
+      return { group: gateGroup, options, correctLane, evaluated: false };
+    }
+
+    // Hiệu ứng hạt confetti/tia sáng khi lái qua cổng đúng
+    const particles = [];
+    const sparkGeo = new THREE.BoxGeometry(0.16, 0.16, 0.16);
+    function spawnCarBurst(hexColor, count = 26) {
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? hexColor : 0xfde047 });
+        const mesh = new THREE.Mesh(sparkGeo, mat);
+        mesh.position.set(carGroup.position.x, 1.2, carGroup.position.z - 0.5);
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 3 + Math.random() * 6;
+        scene.add(mesh);
+        particles.push({
+          mesh,
+          vx: Math.cos(ang) * spd,
+          vy: 3 + Math.random() * 5,
+          vz: Math.sin(ang) * spd - 3,
+          life: 0.75
+        });
+      }
+    }
+
+    // ==========================================
+    // 7. LOGIC GAME & ĐIỀU KHIỂN
+    // ==========================================
+    let isPlaying = false;
+    let currentLane = 1; // 0: Trái, 1: Giữa, 2: Phải
+    let score = 0;
+    let streak = 0;
+    let maxStreak = 0;
+    let correctCount = 0;
+    let lives = 4;
+    let baseSpeed = 19;
+    let currentSpeed = 19;
+    let activeGate = null;
+    let passingGates = [];
+    let lastWordEn = '';
+    let cameraShake = 0;
+    let boostTimer = 0;
+    let wobbleTimer = 0;
+
+    const scoreEl = document.getElementById('score');
+    const streakEl = document.getElementById('streak');
+    const meaningEl = document.getElementById('meaning-text');
+    const progressFillEl = document.getElementById('progress-fill');
+    const speedTextEl = document.getElementById('speed-text');
+    const livesRowEl = document.getElementById('lives-row');
+    const pillEls = Array.from(document.querySelectorAll('.lane-pill'));
+    const feedbackEl = document.getElementById('feedback-popup');
+
+    function updateLaneUI() {
+      pillEls.forEach((btn, idx) => {
+        btn.classList.toggle('active', idx === currentLane);
+      });
+    }
+
+    function updateLivesUI() {
+      const hearts = livesRowEl.children;
+      for (let i = 0; i < hearts.length; i++) {
+        hearts[i].classList.toggle('lost', i >= lives);
+      }
+    }
+
+    function updateSpeedUI() {
+      const kmh = Math.round(currentSpeed * 3.8);
+      speedTextEl.textContent = `⚡ ${kmh} km/h`;
+    }
+
+    function showFeedback(text, color) {
+      feedbackEl.textContent = text;
+      feedbackEl.style.color = color;
+      feedbackEl.classList.remove('show');
+      void feedbackEl.offsetWidth;
+      feedbackEl.classList.add('show');
+
+      clearTimeout(window.fbTimer);
+      window.fbTimer = setTimeout(() => {
+        feedbackEl.classList.remove('show');
+      }, 650);
+    }
+
+    function spawnNextRound() {
+      // Chọn ngẫu nhiên 1 từ đúng
+      let target = VOCAB_DECK[Math.floor(Math.random() * VOCAB_DECK.length)];
+      while (target.en === lastWordEn && VOCAB_DECK.length > 1) {
+        target = VOCAB_DECK[Math.floor(Math.random() * VOCAB_DECK.length)];
+      }
+      lastWordEn = target.en;
+
+      // Chọn thêm 2 từ gây nhiễu khác nhau
+      const distractors = [];
+      while (distractors.length < 2) {
+        const cand = VOCAB_DECK[Math.floor(Math.random() * VOCAB_DECK.length)];
+        if (cand.en !== target.en && !distractors.some((d) => d.en === cand.en)) {
+          distractors.push(cand);
+        }
+      }
+
+      const correctLane = Math.floor(Math.random() * 3);
+      const options = [];
+      let dIdx = 0;
+      for (let i = 0; i < 3; i++) {
+        if (i === correctLane) options.push(target.en);
+        else options.push(distractors[dIdx++].en);
+      }
+
+      // Cập nhật HUD thẻ câu hỏi
+      meaningEl.textContent = target.vi;
+      pillEls.forEach((btn, idx) => {
+        btn.textContent = options[idx];
+      });
+      progressFillEl.style.width = '0%';
+
+      activeGate = createWordGate(options, correctLane);
+    }
+
+    function setLane(newLane) {
+      if (!isPlaying) return;
+      const clamped = Math.max(0, Math.min(2, newLane));
+      if (clamped !== currentLane) {
+        currentLane = clamped;
+        updateLaneUI();
+        sound.playSteer();
+      }
+    }
+
+    function startGame() {
+      sound.init();
+      // Dọn cổng cũ nếu chơi lại
+      if (activeGate) {
+        scene.remove(activeGate.group);
+        activeGate = null;
+      }
+      passingGates.forEach((g) => scene.remove(g.group));
+      passingGates = [];
+
+      score = 0;
+      streak = 0;
+      maxStreak = 0;
+      correctCount = 0;
+      lives = 4;
+      currentLane = 1;
+      currentSpeed = baseSpeed;
+      boostTimer = 0;
+      wobbleTimer = 0;
+
+      scoreEl.textContent = '0';
+      streakEl.textContent = '🔥 Chuỗi: 0';
+      updateLaneUI();
+      updateLivesUI();
+      updateSpeedUI();
+
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('gameover-screen').classList.add('hidden');
+      isPlaying = true;
+      spawnNextRound();
+    }
+
+    function triggerGameOver() {
+      isPlaying = false;
+      document.getElementById('final-score').textContent = score.toLocaleString();
+      document.getElementById('final-correct').textContent = correctCount;
+      document.getElementById('final-streak').textContent = maxStreak;
+      document.getElementById('gameover-screen').classList.remove('hidden');
+    }
+
+    // Bàn phím
+    window.addEventListener('keydown', (e) => {
+      if (!isPlaying) return;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        e.preventDefault();
+        setLane(currentLane - 1);
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        e.preventDefault();
+        setLane(currentLane + 1);
+      } else if (e.code === 'Digit1') {
+        setLane(0);
+      } else if (e.code === 'Digit2') {
+        setLane(1);
+      } else if (e.code === 'Digit3') {
+        setLane(2);
+      }
+    });
+
+    // Click trực tiếp vào 3 thẻ đáp án phía trên
+    pillEls.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setLane(Number(btn.dataset.lane));
+      });
+    });
+
+    // Vuốt trái/phải trên màn hình cảm ứng
+    let touchStartX = null;
+    window.addEventListener('touchstart', (e) => {
+      touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+    window.addEventListener('touchend', (e) => {
+      if (touchStartX === null || !isPlaying) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 35) {
+        setLane(currentLane + (dx > 0 ? 1 : -1));
+      }
+      touchStartX = null;
+    }, { passive: true });
+
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('restart-btn').addEventListener('click', startGame);
+
+    document.getElementById('mute-btn').addEventListener('click', (e) => {
+      sound.muted = !sound.muted;
+      e.target.textContent = sound.muted ? '🔇' : '🔊';
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ==========================================
+    // 8. VÒNG LẶP ANIMATION & LÁI XE
+    // ==========================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      const worldSpeed = isPlaying ? currentSpeed : 12;
+
+      // Cuộn vạch kẻ đường & cảnh quan hai bên tạo cảm giác tốc độ
+      dashLines.forEach((dash) => {
+        dash.position.z += worldSpeed * dt;
+        if (dash.position.z > 14) dash.position.z -= 136;
+      });
+
+      roadsideProps.forEach((prop) => {
+        prop.position.z += worldSpeed * dt;
+        if (prop.position.z > 14) prop.position.z -= 144;
+      });
+
+      clouds.forEach((cloud) => {
+        cloud.position.z += worldSpeed * 0.12 * dt;
+        if (cloud.position.z > 15) cloud.position.z = -95;
+      });
+
+      // Di chuyển xe mượt mà giữa 3 làn + nghiêng thân xe khi đánh lái
+      const targetX = LANE_X[currentLane];
+      const prevX = carGroup.position.x;
+      carGroup.position.x = THREE.MathUtils.lerp(carGroup.position.x, targetX, Math.min(1, dt * 13));
+      const lateralVel = (carGroup.position.x - prevX) / Math.max(dt, 0.001);
+
+      carBodyGroup.rotation.z = THREE.MathUtils.lerp(carBodyGroup.rotation.z, -lateralVel * 0.022, 0.25);
+      carBodyGroup.rotation.y = THREE.MathUtils.lerp(carBodyGroup.rotation.y, -lateralVel * 0.015, 0.25);
+
+      // Rung nhún động cơ nhẹ + chao đảo nếu vừa đâm nhầm
+      let wobble = 0;
+      if (wobbleTimer > 0) {
+        wobbleTimer -= dt;
+        wobble = Math.sin(elapsed * 40) * 0.12 * (wobbleTimer / 0.45);
+      }
+      carBodyGroup.position.y = Math.sin(elapsed * 18) * 0.015;
+      carBodyGroup.rotation.z += wobble;
+
+      // Xoay 4 bánh xe
+      const wheelSpin = worldSpeed * dt * 2.4;
+      wheels.forEach((w) => {
+        w.rotation.x -= wheelSpin;
+      });
+
+      // Chuyển động chú cún tài xế & ngọn lửa Turbo
+      driverHead.rotation.y = THREE.MathUtils.lerp(driverHead.rotation.y, -lateralVel * 0.03, 0.2);
+      earL.rotation.z = 0.45 + Math.sin(elapsed * 14) * 0.08;
+      earR.rotation.z = -0.45 - Math.sin(elapsed * 14) * 0.08;
+      dTassel.rotation.z = Math.sin(elapsed * 12) * 0.16;
+
+      if (boostTimer > 0) boostTimer -= dt;
+      const flameLen = (boostTimer > 0 ? 1.8 : 0.75) + Math.sin(elapsed * 35) * 0.25;
+      flameMat.color.setHex(boostTimer > 0 ? 0x10ffb0 : 0x38bdf8);
+      turboFlames.forEach((f) => {
+        f.scale.set(1, flameLen, 1);
+      });
+
+      // Cập nhật cổng từ vựng đang tiến tới
+      if (isPlaying && activeGate) {
+        activeGate.group.position.z += currentSpeed * dt;
+
+        // Thanh tiến độ ở thẻ câu hỏi phía trên
+        const progress = THREE.MathUtils.clamp((activeGate.group.position.z + 90) / (1.5 + 90), 0, 1);
+        progressFillEl.style.width = `${(progress * 100).toFixed(1)}%`;
+
+        // Khi xe chạm tới cổng (z >= 1.5)
+        if (!activeGate.evaluated && activeGate.group.position.z >= 1.5) {
+          activeGate.evaluated = true;
+
+          if (currentLane === activeGate.correctLane) {
+            streak++;
+            maxStreak = Math.max(maxStreak, streak);
+            correctCount++;
+            score += 100 + streak * 30;
+            currentSpeed = Math.min(36, currentSpeed + 1.1);
+            boostTimer = 0.65;
+            sound.playCorrect();
+            spawnCarBurst(0x10ffb0, 28);
+            showFeedback(`CHÍNH XÁC! +${100 + streak * 30}`, '#4ade80');
+          } else {
+            streak = 0;
+            lives--;
+            currentSpeed = Math.max(baseSpeed, currentSpeed - 4.5);
+            cameraShake = 0.28;
+            wobbleTimer = 0.45;
+            sound.playWrong();
+            spawnCarBurst(0xff2a55, 20);
+            showFeedback('NHẦM LÀN RỒI! -1 ❤️', '#ff4d6d');
+            updateLivesUI();
+          }
+
+          scoreEl.textContent = score.toLocaleString();
+          streakEl.textContent = `🔥 Chuỗi: ${streak}`;
+          updateSpeedUI();
+
+          passingGates.push(activeGate);
+          activeGate = null;
+
+          if (lives <= 0) {
+            triggerGameOver();
+          } else {
+            spawnNextRound();
+          }
+        }
+      }
+
+      // Dọn các cổng đã lướt qua sau lưng camera
+      for (let i = passingGates.length - 1; i >= 0; i--) {
+        const g = passingGates[i];
+        g.group.position.z += worldSpeed * dt;
+        if (g.group.position.z > 12) {
+          scene.remove(g.group);
+          passingGates.splice(i, 1);
+        }
+      }
+
+      // Cập nhật hạt hiệu ứng
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          particles.splice(i, 1);
+          continue;
+        }
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        p.vy -= 14 * dt;
+        p.mesh.rotation.x += 6 * dt;
+        p.mesh.rotation.y += 6 * dt;
+        p.mesh.scale.setScalar(p.life / 0.75);
+      }
+
+      // Camera bám nhẹ theo xe + mở rộng FOV khi tăng tốc
+      const targetFov = 48 + Math.max(0, currentSpeed - baseSpeed) * 0.45 + (boostTimer > 0 ? 3 : 0);
+      camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.1);
+      camera.updateProjectionMatrix();
+
+      if (cameraShake > 0) {
+        cameraShake -= dt;
+        camera.position.x = carGroup.position.x * 0.42 + (Math.random() - 0.5) * 0.26;
+        camera.position.y = 4.3 + (Math.random() - 0.5) * 0.22;
+      } else {
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, carGroup.position.x * 0.42, 0.08);
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, 4.3, 0.1);
+      }
+      camera.lookAt(carGroup.position.x * 0.35, 1.5, -14);
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
