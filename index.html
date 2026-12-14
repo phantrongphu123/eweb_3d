@@ -3,25 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#10172a" />
+  <meta name="theme-color" content="#fff9f1" />
   <meta name="description" content="Khám phá bộ sưu tập trò chơi 3D học tiếng Anh của ALA." />
   <title>ALA PLAY — Thế giới game học tiếng Anh</title>
   <style>
     :root {
-      color-scheme: dark;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: #f5f7ff;
-      background: #10172a;
+      color-scheme: light;
+      font-family: Alexandria, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #071a3d;
+      background: #fff9f1;
       font-synthesis: none;
       text-rendering: optimizeLegibility;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
       font-optical-sizing: auto;
       font-weight: 400;
-      --muted: #a6b0c6;
-      --line: rgba(195, 207, 238, 0.13);
-      --panel: #192238;
-      --accent: #ffca62;
+      --muted: #536078;
+      --line: rgba(7, 26, 61, 0.12);
+      --panel: #ffffff;
+      --accent: #f87508;
+      --accent-dark: #ad4600;
     }
 
     * {
@@ -33,9 +34,9 @@
       min-height: 100vh;
       margin: 0;
       background:
-        radial-gradient(ellipse at 12% 0%, rgba(52, 94, 186, 0.2), transparent 34rem),
-        radial-gradient(ellipse at 100% 30%, rgba(138, 72, 179, 0.12), transparent 30rem),
-        #10172a;
+        radial-gradient(ellipse at 10% 0%, rgba(255, 185, 0, 0.16), transparent 34rem),
+        radial-gradient(ellipse at 100% 28%, rgba(248, 117, 8, 0.09), transparent 30rem),
+        #fff9f1;
     }
 
     a {
@@ -59,7 +60,7 @@
       display: inline-flex;
       align-items: center;
       gap: 11px;
-      color: #fff;
+      color: #071a3d;
       font-size: 15px;
       font-weight: 800;
       letter-spacing: 0.1em;
@@ -95,9 +96,9 @@
       right: 7%;
       width: 190px;
       height: 190px;
-      border: 1px solid rgba(255, 202, 98, 0.15);
+      border: 1px solid rgba(248, 117, 8, 0.15);
       border-radius: 50%;
-      box-shadow: 0 0 0 26px rgba(255, 202, 98, 0.025), 0 0 0 54px rgba(255, 202, 98, 0.02);
+      box-shadow: 0 0 0 26px rgba(248, 117, 8, 0.035), 0 0 0 54px rgba(248, 117, 8, 0.025);
       content: "";
       pointer-events: none;
     }
@@ -107,7 +108,7 @@
       align-items: center;
       gap: 8px;
       margin: 0 0 18px;
-      color: var(--accent);
+      color: var(--accent-dark);
       font-size: 12px;
       font-weight: 800;
       letter-spacing: 0.16em;
@@ -117,21 +118,21 @@
     .eyebrow::before {
       width: 22px;
       height: 2px;
-      background: var(--accent);
+      background: var(--accent-dark);
       content: "";
     }
 
     h1 {
       max-width: 700px;
       margin: 0;
-      font-size: clamp(40px, 7vw, 68px);
+      font-size: clamp(38px, 6vw, 56px);
       font-weight: 850;
       letter-spacing: -0.055em;
       line-height: 1.04;
     }
 
     h1 span {
-      color: var(--accent);
+      color: var(--accent-dark);
     }
 
     .hero-copy {
@@ -175,13 +176,14 @@
       padding: 0 14px;
       border: 1px solid var(--line);
       border-radius: 12px;
-      background: rgba(25, 34, 56, 0.84);
-      color: #aeb8cc;
+      background: #ffffff;
+      color: #536078;
+      box-shadow: 0 4px 14px rgba(7, 26, 61, 0.04);
     }
 
     .search:focus-within {
-      border-color: rgba(255, 202, 98, 0.7);
-      outline: 2px solid rgba(255, 202, 98, 0.15);
+      border-color: rgba(248, 117, 8, 0.7);
+      outline: 2px solid rgba(248, 117, 8, 0.15);
     }
 
     .search input {
@@ -189,13 +191,13 @@
       border: 0;
       outline: 0;
       background: transparent;
-      color: #fff;
+      color: #071a3d;
       font: inherit;
       font-size: 13px;
     }
 
     .search input::placeholder {
-      color: #8994ab;
+      color: #68748a;
     }
 
     .filters {
@@ -211,7 +213,7 @@
       border: 1px solid var(--line);
       border-radius: 999px;
       background: transparent;
-      color: #bac3d5;
+      color: #42516a;
       cursor: pointer;
       font: inherit;
       font-size: 12px;
@@ -223,7 +225,7 @@
     .filter[aria-pressed="true"] {
       border-color: var(--accent);
       background: var(--accent);
-      color: #17213a;
+      color: #071a3d;
     }
 
     .games {
@@ -233,42 +235,23 @@
     }
 
     .game-card {
-      --tile: #526de0;
-      position: relative;
       display: flex;
-      min-height: 232px;
-      overflow: hidden;
+      min-height: 260px;
       flex-direction: column;
-      padding: 20px;
-      border: 1px solid var(--line);
-      border-radius: 17px;
-      background: linear-gradient(145deg, rgba(30, 42, 68, 0.98), rgba(23, 32, 52, 0.96));
+      padding: 24px;
+      border: 1px solid #e8dfd3;
+      border-top: 4px solid var(--accent);
+      border-radius: 18px;
+      background: linear-gradient(145deg, #ffffff, #fffaf4);
+      box-shadow: 0 8px 22px rgba(7, 26, 61, 0.055);
       text-decoration: none;
       transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
     }
 
-    .game-card::after {
-      position: absolute;
-      top: -50px;
-      right: -40px;
-      width: 145px;
-      height: 145px;
-      border-radius: 50%;
-      background: var(--tile);
-      content: "";
-      opacity: 0.1;
-      transition: transform 180ms ease, opacity 180ms ease;
-    }
-
     .game-card:hover {
       transform: translateY(-4px);
-      border-color: color-mix(in srgb, var(--tile), white 22%);
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.2);
-    }
-
-    .game-card:hover::after {
-      transform: scale(1.25);
-      opacity: 0.16;
+      border-color: #f2c49f;
+      box-shadow: 0 14px 30px rgba(7, 26, 61, 0.12);
     }
 
     .game-card:focus-visible,
@@ -281,55 +264,56 @@
       display: none;
     }
 
-    .tile-emoji {
-      display: grid;
-      width: 54px;
-      height: 54px;
-      place-items: center;
-      border: 1px solid color-mix(in srgb, var(--tile), transparent 60%);
-      border-radius: 15px;
-      background: color-mix(in srgb, var(--tile), transparent 84%);
-      font-size: 27px;
-    }
-
     .game-category {
-      margin: 19px 0 7px;
-      color: var(--tile);
-      font-size: 10px;
+      align-self: flex-start;
+      margin: 0;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: #fff1e2;
+      color: var(--accent-dark);
+      font-size: 13px;
       font-weight: 800;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
+      letter-spacing: 0.02em;
     }
 
     .game-card h3 {
-      margin: 0;
-      font-size: 17px;
+      margin: 17px 0 0;
+      font-size: 23px;
       font-weight: 750;
       letter-spacing: -0.025em;
-      line-height: 1.3;
+      line-height: 1.25;
     }
 
     .game-card p {
-      margin: 8px 0 0;
+      margin: 10px 0 0;
       color: var(--muted);
-      font-size: 12px;
-      line-height: 1.55;
+      font-size: 16px;
+      line-height: 1.6;
     }
 
     .play-label {
       display: inline-flex;
+      width: max-content;
+      min-height: 46px;
       align-items: center;
-      gap: 7px;
+      gap: 10px;
       margin-top: auto;
-      padding-top: 16px;
-      color: #fff;
-      font-size: 12px;
-      font-weight: 750;
+      padding: 0 16px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #071a3d;
+      font-size: 15px;
+      font-weight: 800;
+      transition: background-color 160ms ease;
     }
 
     .play-label span {
-      color: var(--accent);
+      color: #071a3d;
       transition: transform 160ms ease;
+    }
+
+    .game-card:hover .play-label {
+      background: #ffa323;
     }
 
     .game-card:hover .play-label span {
@@ -352,7 +336,7 @@
     footer {
       padding: 21px 0 27px;
       border-top: 1px solid var(--line);
-      color: #8792a9;
+      color: #68748a;
       font-size: 12px;
       text-align: center;
     }
@@ -411,7 +395,8 @@
       }
 
       .game-card {
-        min-height: 215px;
+        min-height: 240px;
+        padding: 22px;
       }
     }
 
@@ -445,7 +430,7 @@
       <div class="catalog-head">
         <div>
           <h2 class="catalog-title" id="catalog-title">Chọn trò chơi</h2>
-          <p class="game-count" id="game-count" aria-live="polite">12 trò chơi đang chờ bạn</p>
+          <p class="game-count" id="game-count" aria-live="polite">11 trò chơi đang chờ bạn</p>
         </div>
         <label class="search">
           <span aria-hidden="true">⌕</span>
@@ -462,85 +447,67 @@
       </div>
 
       <div class="games" id="games">
-        <a class="game-card" href="./games/highway-vocab.html" data-category="racing" style="--tile:#ff9b54">
-          <span class="tile-emoji" aria-hidden="true">🏎️</span>
+        <a class="game-card" href="./games/highway-vocab.html" data-category="racing">
           <span class="game-category">Đua xe · Từ vựng</span>
           <h3>Đua xe từ vựng</h3>
           <p>Chọn làn đường đúng, tăng tốc và chinh phục đường đua.</p>
           <span class="play-label">Vào chơi <span aria-hidden="true">→</span></span>
         </a>
-        <a class="game-card" href="./games/neon-dancer.html" data-category="music" style="--tile:#df82ff">
-          <span class="tile-emoji" aria-hidden="true">🎧</span>
+        <a class="game-card" href="./games/neon-dancer.html" data-category="music">
           <span class="game-category">Âm nhạc · Nhịp điệu</span>
           <h3>Nhảy theo nhịp</h3>
           <p>Nghe nhạc, bắt nhịp và cùng nhân vật tỏa sáng.</p>
           <span class="play-label">Vào chơi <span aria-hidden="true">→</span></span>
         </a>
-        <a class="game-card" href="./games/fruit-word-slice.html" data-category="vocabulary" style="--tile:#ff786e">
-          <span class="tile-emoji" aria-hidden="true">🍊</span>
+        <a class="game-card" href="./games/fruit-word-slice.html" data-category="vocabulary">
           <span class="game-category">Từ vựng · Trái cây</span>
           <h3>Fruit Word Slice</h3>
           <p>Thử phản xạ và ghi nhớ từ vựng qua những lát trái cây.</p>
           <span class="play-label">Vào chơi <span aria-hidden="true">→</span></span>
         </a>
-        <a class="game-card" href="./games/fruit-word-slice-3d.html" data-category="vocabulary" style="--tile:#ffcc58">
-          <span class="tile-emoji" aria-hidden="true">🍉</span>
-          <span class="game-category">Từ vựng · Trái cây</span>
-          <h3>Fruit Word Slice 3D</h3>
-          <p>Chém đúng mục tiêu, luyện từ mới trong thử thách tốc độ.</p>
-          <span class="play-label">Vào chơi <span aria-hidden="true">→</span></span>
-        </a>
-        <a class="game-card" href="./games/treasure-hunt.html" data-category="adventure" style="--tile:#67d8c0">
-          <span class="tile-emoji" aria-hidden="true">🗺️</span>
+        <a class="game-card" href="./games/treasure-hunt.html" data-category="adventure">
           <span class="game-category">Phiêu lưu · Khám phá</span>
           <h3>Truy tìm kho báu</h3>
           <p>Lần theo manh mối tiếng Anh để tìm kho báu bí ẩn.</p>
           <span class="play-label">Vào chơi <span aria-hidden="true">→</span></span>
         </a>
-        <a class="game-card" href="./games/unicorn-rescue.html" data-category="adventure" style="--tile:#c79bff">
-          <span class="tile-emoji" aria-hidden="true">🦄</span>
+        <a class="game-card" href="./games/unicorn-rescue.html" data-category="adventure">
           <span class="game-category">Phiêu lưu · Kỳ ảo</span>
           <h3>Unicorn Rescue 3D</h3>
           <p>Bắt đầu hành trình giải cứu kỳ lân qua thế giới kỳ diệu.</p>
           <span class="play-label">Vào chơi <span aria-hidden="true">→</span></span>
         </a>
-        <a class="game-card" href="./games/dragon-home.html" data-category="adventure" style="--tile:#ff8e78">
-          <span class="tile-emoji" aria-hidden="true">🐉</span>
+        <a class="game-card" href="./games/dragon-home.html" data-category="adventure">
           <span class="game-category">Phiêu lưu · Rồng</span>
           <h3>Ngôi nhà rồng con</h3>
           <p>Đưa những chú rồng con về đúng ngôi nhà phép thuật.</p>
           <span class="play-label">Vào chơi <span aria-hidden="true">→</span></span>
         </a>
-        <a class="game-card" href="./games/diamond-mining.html" data-category="adventure" style="--tile:#63baff">
-          <span class="tile-emoji" aria-hidden="true">💎</span>
+        <a class="game-card" href="./games/diamond-mining.html" data-category="adventure">
           <span class="game-category">Phiêu lưu · Khai mỏ</span>
           <h3>Diamond Mining 3D</h3>
           <p>Đào kim cương và đối đầu với Boss Golem.</p>
           <span class="play-label">Vào chơi <span aria-hidden="true">→</span></span>
         </a>
-        <a class="game-card" href="./games/fairy-garden-word-game.html" data-category="vocabulary" style="--tile:#ff91bd">
-          <span class="tile-emoji" aria-hidden="true">🐱</span>
+        <a class="game-card" href="./games/fairy-garden-word-game.html" data-category="vocabulary">
           <span class="game-category">Từ vựng · Ghép câu</span>
           <h3>Khu vườn thần tiên</h3>
           <p>Bắt từ và ghép câu cùng người bạn mèo đáng yêu.</p>
           <span class="play-label">Vào chơi <span aria-hidden="true">→</span></span>
         </a>
-        <a class="game-card" href="./games/magic-word-rain.html" data-category="vocabulary" style="--tile:#7ee6bd">
-          <span class="tile-emoji" aria-hidden="true">✨</span>
+        <a class="game-card" href="./games/magic-word-rain.html" data-category="vocabulary">
           <span class="game-category">Từ vựng · Phép thuật</span>
           <h3>Magic Word Rain</h3>
           <p>Đón những từ tiếng Anh rơi xuống trong cơn mưa phép thuật.</p>
           <span class="play-label">Vào chơi <span aria-hidden="true">→</span></span>
         </a>
-        <a class="game-card" href="./games/word-match.html" data-category="vocabulary" style="--tile:#74b7ff">
-          <span class="tile-emoji" aria-hidden="true">🔗</span>
+        <a class="game-card" href="./games/word-match.html" data-category="vocabulary">
           <span class="game-category">Từ vựng · Ghép nối</span>
           <h3>Nối thẻ từ vựng</h3>
           <p>Tìm và nối các cặp thẻ từ một cách thật nhanh.</p>
           <span class="play-label">Vào chơi <span aria-hidden="true">→</span></span>
         </a>
-        <a class="game-card" href="./games/vocabulary-train.html" data-category="vocabulary" style="--tile:#ffc06d">
-          <span class="tile-emoji" aria-hidden="true">🚂</span>
+        <a class="game-card" href="./games/vocabulary-train.html" data-category="vocabulary">
           <span class="game-category">Từ vựng · Đoàn tàu</span>
           <h3>Đoàn tàu từ vựng</h3>
           <p>Khám phá từ mới, emoji và cách phát âm IPA.</p>
