@@ -1,0 +1,2097 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Magic Word Rain 3D ✨ — Học Từ Vựng Phép Thuật</title>
+  <style>
+    :root {
+      --glass-bg: rgba(18, 22, 48, 0.62);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --gold: #ffd86b;
+      --mint: #6ef3d6;
+      --pink: #ff8ec7;
+      --danger: #ff5c7c;
+      --text-main: #f8f9ff;
+      --text-dim: #c7d2fe;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07091a;
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      color: var(--text-main);
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #damage-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      background: radial-gradient(circle, transparent 45%, rgba(255, 45, 85, 0.55) 100%);
+      opacity: 0;
+      transition: opacity 0.15s ease-out;
+    }
+    #damage-flash.active {
+      opacity: 1;
+    }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 18px;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    #hud.visible {
+      opacity: 1;
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 10px 32px rgba(4, 6, 22, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+    }
+
+    .hud-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+
+    .stage-badge {
+      background: linear-gradient(135deg, rgba(110, 243, 214, 0.24), rgba(145, 112, 255, 0.28));
+      border-color: rgba(110, 243, 214, 0.45);
+      color: var(--mint);
+    }
+
+    .hearts-val {
+      color: #ff7796;
+      letter-spacing: 2px;
+      font-size: 1rem;
+    }
+
+    .score-val {
+      color: var(--gold);
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text-main);
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+    .icon-btn:hover {
+      transform: translateY(-1px);
+      background: rgba(40, 48, 95, 0.78);
+    }
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    #prompt-card {
+      margin: 8px auto 0;
+      padding: 10px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: min(92vw, 600px);
+      pointer-events: auto;
+      transition: transform 0.3s ease;
+    }
+
+    .prompt-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: clamp(1.1rem, 2.4vw, 1.48rem);
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .prompt-emoji {
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4));
+    }
+
+    .prompt-sub {
+      margin-top: 4px;
+      font-size: 0.84rem;
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    #basket-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 16px;
+      max-width: 94vw;
+    }
+
+    .basket-label {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--gold);
+      margin-right: 4px;
+    }
+
+    .word-chip {
+      padding: 5px 12px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      transition: all 0.25s ease;
+    }
+
+    .word-chip.empty {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px dashed rgba(255, 255, 255, 0.28);
+      color: rgba(255, 255, 255, 0.45);
+      min-width: 44px;
+      text-align: center;
+    }
+
+    .word-chip.collected {
+      background: linear-gradient(135deg, rgba(110, 243, 214, 0.28), rgba(74, 174, 255, 0.3));
+      border: 1px solid rgba(110, 243, 214, 0.65);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(110, 243, 214, 0.28);
+      animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    #stage2-hint {
+      display: none;
+      padding: 8px 18px;
+      font-size: 0.88rem;
+      color: var(--mint);
+      font-weight: 600;
+      pointer-events: auto;
+      gap: 12px;
+      align-items: center;
+    }
+    #stage2-hint.visible {
+      display: flex;
+    }
+
+    #stage3-panel {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 20;
+      width: min(92vw, 540px);
+      padding: 20px 24px;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #stage3-panel.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .result-sentence {
+      font-size: clamp(1.25rem, 3vw, 1.65rem);
+      font-weight: 800;
+      color: var(--gold);
+      text-shadow: 0 2px 12px rgba(255, 216, 107, 0.35);
+      margin-bottom: 6px;
+    }
+
+    .result-meaning {
+      font-size: 1.05rem;
+      color: #e4ecff;
+      margin-bottom: 14px;
+    }
+
+    .result-reward {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(255, 216, 107, 0.16);
+      border: 1px solid rgba(255, 216, 107, 0.45);
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn {
+      cursor: pointer;
+      border: none;
+      border-radius: 14px;
+      padding: 11px 22px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #0b1026;
+      background: linear-gradient(135deg, #ffd86b, #ff9f68);
+      box-shadow: 0 6px 20px rgba(255, 184, 92, 0.36);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(255, 184, 92, 0.52);
+    }
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: none;
+    }
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.22);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    }
+
+    #toast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      z-index: 25;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 1.1rem;
+      pointer-events: none;
+      opacity: 0;
+      transition: all 0.25s ease;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, -65%) scale(1);
+    }
+
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at center, rgba(12, 16, 42, 0.42), rgba(5, 7, 20, 0.78));
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+    .overlay-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .modal-card {
+      width: min(94vw, 560px);
+      padding: 28px 26px;
+      text-align: center;
+    }
+
+    .game-title {
+      margin: 0;
+      font-size: clamp(1.75rem, 4.5vw, 2.5rem);
+      font-weight: 900;
+      background: linear-gradient(135deg, #ffd86b 0%, #ff8ec7 50%, #6ef3d6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 18px rgba(255, 142, 199, 0.28));
+    }
+
+    .game-subtitle {
+      margin: 8px 0 18px;
+      color: var(--text-dim);
+      font-size: 0.98rem;
+      line-height: 1.45;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 16px 0 20px;
+      text-align: left;
+    }
+
+    .step-box {
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
+    .step-box strong {
+      display: block;
+      color: var(--gold);
+      margin-bottom: 4px;
+      font-size: 0.88rem;
+    }
+
+    .mode-select {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .mode-pill {
+      cursor: pointer;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-dim);
+      font-weight: 700;
+      font-size: 0.86rem;
+      transition: all 0.2s ease;
+    }
+    .mode-pill.active {
+      background: rgba(110, 243, 214, 0.24);
+      border-color: var(--mint);
+      color: #ffffff;
+    }
+
+    .end-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 18px 0 22px;
+    }
+    .end-stat-box {
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .end-stat-box span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+    .end-stat-box strong {
+      font-size: 1.3rem;
+      color: var(--gold);
+    }
+
+    @media (max-width: 600px) {
+      #hud { padding: 10px 10px; }
+      .stat-pill { padding: 6px 10px; font-size: 0.82rem; }
+      .steps-grid { grid-template-columns: 1fr; }
+      .modal-card { padding: 20px 16px; }
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="damage-flash"></div>
+  <div id="toast" class="glass"></div>
+
+  <div id="hud">
+    <div>
+      <div class="hud-top">
+        <div class="hud-stats">
+          <div class="stat-pill glass stage-badge" id="hud-stage">Giai đoạn 1/3 • Bắt từ</div>
+          <div class="stat-pill glass"><span>❤️</span><span class="hearts-val" id="hud-hearts">❤️❤️❤️</span></div>
+          <div class="stat-pill glass"><span>⭐</span><span class="score-val" id="hud-score">0</span></div>
+          <div class="stat-pill glass"><span>⏱</span><span id="hud-time">00:00</span></div>
+          <div class="stat-pill glass" id="hud-progress">Câu 1/10</div>
+        </div>
+        <button class="icon-btn" id="btn-mute" title="Bật/Tắt âm thanh">🔊</button>
+      </div>
+
+      <div id="prompt-card" class="glass">
+        <div class="prompt-main">
+          <span class="prompt-emoji" id="prompt-emoji">🏫</span>
+          <span id="prompt-vi">"Tôi đi học."</span>
+        </div>
+        <div class="prompt-sub" id="prompt-sub">Điều khiển mèo (← → / A D / Chuột / Chạm) hứng từ ĐÚNG và né từ nhiễu ❌</div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="stage2-hint" class="glass">
+        <span>🪵 Chạm/kéo thẻ từ hoặc bấm phím <strong>1–4</strong> để xếp thành câu đúng</span>
+        <button class="icon-btn" id="btn-reset-board" style="padding:4px 10px; font-size:0.82rem;">↺ Xếp lại</button>
+      </div>
+
+      <div id="basket-bar" class="glass">
+        <span class="basket-label">🧺 Giỏ phép thuật:</span>
+        <div id="basket-chips" style="display:flex; gap:7px; flex-wrap:wrap; justify-content:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="stage3-panel" class="glass">
+    <div class="result-sentence" id="s3-en">I go to school. ✓</div>
+    <div class="result-meaning" id="s3-vi">(Tôi đi học.)</div>
+    <div class="result-reward" id="s3-reward">+150 ⭐ Rương sao vàng!</div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="btn-speak">🔊 Nghe câu chuẩn</button>
+      <button class="btn" id="btn-next">Câu tiếp theo ➜</button>
+    </div>
+  </div>
+
+  <div class="overlay-screen" id="start-screen">
+    <div class="modal-card glass">
+      <h1 class="game-title">Magic Word Rain ✨</h1>
+      <p class="game-subtitle">
+        Cùng chú mèo hoàng gia trong khu vườn phép thuật hứng cơn mưa từ vựng, ghép câu gỗ 3D và mở rương sao vàng!
+      </p>
+
+      <div class="steps-grid">
+        <div class="step-box">
+          <strong>1️⃣ Bắt từ rơi</strong>
+          Hứng đúng các từ tiếng Anh theo nghĩa tiếng Việt. Tránh từ gây nhiễu ❌!
+        </div>
+        <div class="step-box">
+          <strong>2️⃣ Ghép câu 3D</strong>
+          Chạm/kéo hoặc nhấn phím <b>1–4</b> xếp các từ vào đúng thứ tự trên bảng gỗ.
+        </div>
+        <div class="step-box">
+          <strong>3️⃣ Mở rương sao</strong>
+          Nghe phát âm tiếng Anh chuẩn 🔊 và nhận thưởng sao vàng lấp lánh!
+        </div>
+      </div>
+
+      <div class="mode-select" id="mode-select">
+        <button class="mode-pill" data-count="5">5 Câu (Nhanh)</button>
+        <button class="mode-pill active" data-count="10">10 Câu (Chuẩn)</button>
+        <button class="mode-pill" data-count="28">28 Câu (Trọn bộ)</button>
+      </div>
+
+      <button class="btn" id="btn-start" style="font-size:1.08rem; padding:13px 34px;">Bắt đầu phiêu lưu 🚀</button>
+    </div>
+  </div>
+
+  <div class="overlay-screen hidden" id="end-screen">
+    <div class="modal-card glass">
+      <h1 class="game-title" id="end-title">Hoàn thành xuất sắc! 🏆</h1>
+      <p class="game-subtitle" id="end-desc">Chú mèo phép thuật đã thu thập trọn vẹn tri thức từ bầu trời sao!</p>
+
+      <div class="end-stats">
+        <div class="end-stat-box">
+          <span>Tổng điểm</span>
+          <strong id="end-score">0 ⭐</strong>
+        </div>
+        <div class="end-stat-box">
+          <span>Số câu hoàn thành</span>
+          <strong id="end-sentences">0 / 10</strong>
+        </div>
+        <div class="end-stat-box">
+          <span>Thời gian</span>
+          <strong id="end-time">00:00</strong>
+        </div>
+        <div class="end-stat-box">
+          <span>Mạng còn lại</span>
+          <strong id="end-hearts">❤️❤️❤️</strong>
+        </div>
+      </div>
+
+      <button class="btn" id="btn-restart" style="font-size:1.06rem; padding:12px 32px;">Chơi lại ✨</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // 1. DỮ LIỆU 28 BỘ CÂU HOÀN CHỈNH
+    const SENTENCE_BANK = [
+      { emoji: '🏫', vi: 'Tôi đi học.', words: ['I', 'go', 'to', 'school'], distractors: ['apple', 'dog', 'blue', 'chair'] },
+      { emoji: '📖', vi: 'Cô ấy đọc sách.', words: ['She', 'reads', 'a', 'book'], distractors: ['table', 'jump', 'green', 'shoe'] },
+      { emoji: '🐱', vi: 'Chú mèo thật dễ thương.', words: ['The', 'cat', 'is', 'cute'], distractors: ['car', 'swim', 'pencil', 'fork'] },
+      { emoji: '☀️', vi: 'Chúng tôi thích ngày nắng.', words: ['We', 'love', 'sunny', 'days'], distractors: ['banana', 'lamp', 'kick', 'sock'] },
+      { emoji: '🍎', vi: 'Anh ấy ăn táo đỏ.', words: ['He', 'eats', 'red', 'apples'], distractors: ['cloud', 'clock', 'run', 'bus'] },
+      { emoji: '💧', vi: 'Hãy uống nước mỗi ngày.', words: ['Drink', 'water', 'every', 'day'], distractors: ['hat', 'sing', 'purple', 'spoon'] },
+      { emoji: '🌳', vi: 'Chim hót trên cây.', words: ['Birds', 'sing', 'in', 'trees'], distractors: ['cake', 'sleep', 'desk', 'train'] },
+      { emoji: '🌙', vi: 'Sao tỏa sáng ban đêm.', words: ['Stars', 'shine', 'at', 'night'], distractors: ['bread', 'frog', 'door', 'milk'] },
+      { emoji: '🐶', vi: 'Chú chó chạy nhanh.', words: ['My', 'dog', 'runs', 'fast'], distractors: ['window', 'pen', 'grape', 'cold'] },
+      { emoji: '🌧️', vi: 'Mưa rơi từ mây.', words: ['Rain', 'falls', 'from', 'clouds'], distractors: ['pizza', 'dance', 'tiger', 'comb'] },
+      { emoji: '🎵', vi: 'Họ chơi nhạc vui.', words: ['They', 'play', 'happy', 'music'], distractors: ['rice', 'bear', 'stone', 'tea'] },
+      { emoji: '🌸', vi: 'Hoa hồng có mùi thơm.', words: ['Pink', 'flowers', 'smell', 'sweet'], distractors: ['bus', 'fish', 'key', 'boot'] },
+      { emoji: '🚲', vi: 'Chúng tôi đạp xe xanh.', words: ['We', 'ride', 'blue', 'bikes'], distractors: ['soup', 'moon', 'zebra', 'drum'] },
+      { emoji: '⚽', vi: 'Các bạn nam đá bóng.', words: ['Boys', 'kick', 'the', 'ball'], distractors: ['mango', 'coat', 'owl', 'jam'] },
+      { emoji: '🦋', vi: 'Bươm bướm bay rất cao.', words: ['Butterflies', 'fly', 'very', 'high'], distractors: ['juice', 'duck', 'ring', 'bed'] },
+      { emoji: '🍰', vi: 'Mẹ nướng bánh ngọt.', words: ['Mom', 'bakes', 'sweet', 'cake'], distractors: ['leaf', 'ship', 'wolf', 'bell'] },
+      { emoji: '❄️', vi: 'Mùa đông mang tuyết lạnh.', words: ['Winter', 'brings', 'cold', 'snow'], distractors: ['pear', 'shirt', 'lion', 'cup'] },
+      { emoji: '🏖️', vi: 'Trẻ em bơi mùa hè.', words: ['Kids', 'swim', 'in', 'summer'], distractors: ['corn', 'egg', 'goat', 'lamp'] },
+      { emoji: '🦉', vi: 'Cú thức dậy nửa đêm.', words: ['Owls', 'wake', 'at', 'midnight'], distractors: ['pie', 'mouse', 'chair', 'hat'] },
+      { emoji: '🌈', vi: 'Cầu vồng có màu tươi.', words: ['Rainbows', 'have', 'bright', 'colors'], distractors: ['rice', 'bed', 'clock', 'frog'] },
+      { emoji: '🚀', vi: 'Tên lửa bay vào vũ trụ.', words: ['Rockets', 'fly', 'into', 'space'], distractors: ['apple', 'shoe', 'fish', 'tea'] },
+      { emoji: '🐝', vi: 'Ong làm mật vàng.', words: ['Bees', 'make', 'golden', 'honey'], distractors: ['train', 'book', 'snow', 'pen'] },
+      { emoji: '🐠', vi: 'Cá bơi dưới nước.', words: ['Fish', 'swim', 'underwater'], distractors: ['bread', 'lion', 'desk', 'hat'] },
+      { emoji: '🥕', vi: 'Thỏ thích cà rốt tươi.', words: ['Rabbits', 'love', 'fresh', 'carrots'], distractors: ['ship', 'key', 'drum', 'cloud'] },
+      { emoji: '🎨', vi: 'Tôi vẽ tranh đẹp.', words: ['I', 'paint', 'pretty', 'pictures'], distractors: ['wolf', 'boot', 'corn', 'milk'] },
+      { emoji: '🕰️', vi: 'Đồng hồ chỉ thời gian.', words: ['Clocks', 'tell', 'the', 'time'], distractors: ['pie', 'duck', 'mango', 'leaf'] },
+      { emoji: '⛵', vi: 'Thuyền buồm đi trên sông.', words: ['Boats', 'sail', 'on', 'rivers'], distractors: ['egg', 'cat', 'lamp', 'spoon'] },
+      { emoji: '🌟', vi: 'Bạn tốt giúp đỡ mọi người.', words: ['Good', 'friends', 'help', 'others'], distractors: ['cup', 'jam', 'frog', 'socks'] }
+    ];
+
+    // 2. WEB AUDIO SYNTHESIZER & SPEECH SYNTHESIS
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      ensureCtx() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+      playTone(freq, duration = 0.18, type = 'sine', gainVal = 0.14, delay = 0) {
+        if (this.muted) return;
+        this.ensureCtx();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+      catchGood(combo = 0) {
+        const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+        const base = scale[combo % scale.length];
+        this.playTone(base, 0.22, 'triangle', 0.15, 0);
+        this.playTone(base * 1.5, 0.25, 'sine', 0.1, 0.06);
+      }
+      catchBad() {
+        this.playTone(170, 0.2, 'sawtooth', 0.12, 0);
+        this.playTone(130, 0.28, 'sawtooth', 0.11, 0.08);
+      }
+      woodTap() {
+        this.playTone(340, 0.08, 'triangle', 0.13, 0);
+        this.playTone(520, 0.06, 'sine', 0.06, 0.02);
+      }
+      boardError() {
+        this.playTone(220, 0.15, 'square', 0.08, 0);
+        this.playTone(185, 0.22, 'square', 0.08, 0.1);
+      }
+      fanfare() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) =>
+          this.playTone(n, 0.35, 'triangle', 0.14, idx * 0.09)
+        );
+      }
+      speak(text) {
+        if (this.muted || !('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'en-US';
+          utter.rate = 0.92;
+          utter.pitch = 1.05;
+          const voices = window.speechSynthesis.getVoices();
+          const enVoice = voices.find(v => v.lang.startsWith('en-US')) || voices.find(v => v.lang.startsWith('en'));
+          if (enVoice) utter.voice = enVoice;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
+      }
+    }
+    const sound = new SoundEngine();
+
+    // 3. THREE.JS RENDERER, SCENE, CAMERA & LIGHTING
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x0b102d, 0.014);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 220);
+    const BASE_CAM_POS = new THREE.Vector3(0, 2.3, 13.5);
+    const BASE_LOOK_AT = new THREE.Vector3(0, 0.8, 0);
+    camera.position.copy(BASE_CAM_POS);
+    camera.lookAt(BASE_LOOK_AT);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0x88b4ff, 0x2b1848, 0.85));
+
+    const moonLight = new THREE.DirectionalLight(0xd9e8ff, 1.5);
+    moonLight.position.set(10, 18, 12);
+    moonLight.castShadow = true;
+    moonLight.shadow.mapSize.set(2048, 2048);
+    moonLight.shadow.camera.near = 2;
+    moonLight.shadow.camera.far = 45;
+    moonLight.shadow.camera.left = -14;
+    moonLight.shadow.camera.right = 14;
+    moonLight.shadow.camera.top = 14;
+    moonLight.shadow.camera.bottom = -10;
+    moonLight.shadow.bias = -0.0005;
+    scene.add(moonLight);
+
+    const warmGardenLight = new THREE.PointLight(0xffb86c, 2.2, 18);
+    warmGardenLight.position.set(-5.5, 0.2, 2.5);
+    scene.add(warmGardenLight);
+
+    const magicCyanLight = new THREE.PointLight(0x5ef2d6, 2.0, 18);
+    magicCyanLight.position.set(5.5, 0.2, 2.5);
+    scene.add(magicCyanLight);
+
+    // 4. STARRY NIGHT SHADER SKY + MOON
+    const skyUniforms = { uTime: { value: 0 } };
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: skyUniforms,
+      vertexShader: `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec3 vWorldPos;
+        float hash(vec3 p) {
+          p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
+          p *= 17.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+        void main() {
+          vec3 dir = normalize(vWorldPos);
+          float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
+          vec3 sky = mix(vec3(0.06, 0.04, 0.16), vec3(0.08, 0.10, 0.28), smoothstep(0.35, 0.62, h));
+          sky = mix(sky, vec3(0.02, 0.03, 0.11), smoothstep(0.62, 0.95, h));
+
+          float wave = sin(dir.x * 5.0 + uTime * 0.35) * cos(dir.z * 4.0 - uTime * 0.25);
+          float auroraMask = smoothstep(0.42, 0.72, h) * (1.0 - smoothstep(0.75, 0.95, h));
+          vec3 auroraCol = mix(vec3(0.15, 0.85, 0.72), vec3(0.72, 0.35, 0.95), 0.5 + 0.5 * sin(dir.x * 3.0 + uTime * 0.2));
+          sky += auroraCol * max(0.0, wave) * auroraMask * 0.22;
+
+          vec3 grid1 = floor(dir * 180.0);
+          float r1 = hash(grid1);
+          if (r1 > 0.992 && dir.y > -0.1) {
+            sky += vec3(0.95, 0.96, 1.0) * (0.55 + 0.45 * sin(uTime * (2.5 + r1 * 5.0) + r1 * 60.0)) * 1.1;
+          }
+          vec3 grid2 = floor(dir * 95.0);
+          float r2 = hash(grid2);
+          if (r2 > 0.994 && dir.y > -0.05) {
+            vec3 starCol = mix(vec3(1.0, 0.85, 0.65), vec3(0.65, 0.92, 1.0), fract(r2 * 100.0));
+            sky += starCol * (0.6 + 0.4 * cos(uTime * 3.0 + r2 * 40.0)) * 1.3;
+          }
+          gl_FragColor = vec4(sky, 1.0);
+        }
+      `
+    });
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(130, 32, 24), skyMat));
+
+    const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(3.2, 24, 24), new THREE.MeshBasicMaterial({ color: 0xfff3cc }));
+    moonMesh.position.set(16, 16, -42);
+    scene.add(moonMesh);
+
+    const moonHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(4.6, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffdf99, transparent: true, opacity: 0.16, depthWrite: false })
+    );
+    moonHalo.position.copy(moonMesh.position);
+    scene.add(moonHalo);
+
+    // 5. MAGICAL NIGHT GARDEN & 3D FLOATING CASTLE
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    const ground = new THREE.Mesh(
+      new THREE.CylinderGeometry(16, 11, 2.2, 48),
+      new THREE.MeshStandardMaterial({ color: 0x1b2b4a, roughness: 0.88, metalness: 0.08 })
+    );
+    ground.position.y = -4.6;
+    ground.receiveShadow = true;
+    worldGroup.add(ground);
+
+    const mossDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(15.2, 15.2, 0.35, 48),
+      new THREE.MeshStandardMaterial({ color: 0x244c5a, roughness: 0.9 })
+    );
+    mossDisc.position.y = -3.45;
+    mossDisc.receiveShadow = true;
+    worldGroup.add(mossDisc);
+
+    const runeRing = new THREE.Mesh(
+      new THREE.RingGeometry(4.8, 5.2, 64),
+      new THREE.MeshBasicMaterial({ color: 0x5ef2d6, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })
+    );
+    runeRing.rotation.x = -Math.PI / 2;
+    runeRing.position.y = -3.26;
+    worldGroup.add(runeRing);
+
+    function createCherryTree(x, z, scale = 1) {
+      const tree = new THREE.Group();
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x472d3c, roughness: 0.9 });
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.48, 3.8, 10), trunkMat);
+      trunk.position.y = 1.8;
+      trunk.castShadow = true;
+      tree.add(trunk);
+
+      const branch1 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 2.0, 8), trunkMat);
+      branch1.position.set(0.65, 3.2, 0.1);
+      branch1.rotation.z = -0.65;
+      branch1.castShadow = true;
+      tree.add(branch1);
+
+      const branch2 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.22, 1.8, 8), trunkMat);
+      branch2.position.set(-0.6, 3.0, -0.15);
+      branch2.rotation.z = 0.6;
+      branch2.castShadow = true;
+      tree.add(branch2);
+
+      const blossomColors = [0xff9ed2, 0xffb7e2, 0xff7ec3];
+      [[0, 4.3, 0, 1.6], [-1.1, 3.8, 0.3, 1.15], [1.15, 3.9, -0.2, 1.25], [0.2, 4.8, -0.5, 1.1], [-0.4, 3.9, -0.8, 1.0]].forEach(([px, py, pz, r], idx) => {
+        const puff = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(r, 1),
+          new THREE.MeshStandardMaterial({ color: blossomColors[idx % 3], emissive: 0x541838, emissiveIntensity: 0.35, roughness: 0.75 })
+        );
+        puff.position.set(px, py, pz);
+        puff.castShadow = true;
+        tree.add(puff);
+      });
+
+      tree.position.set(x, -3.3, z);
+      tree.scale.setScalar(scale);
+      return tree;
+    }
+    worldGroup.add(createCherryTree(-9.6, -2.5, 1.1));
+    worldGroup.add(createCherryTree(9.6, -2.8, 1.15));
+    worldGroup.add(createCherryTree(-11.4, -7.2, 0.85));
+    worldGroup.add(createCherryTree(11.0, -6.5, 0.9));
+
+    function createMushroom(x, z, colorHex, s = 1) {
+      const m = new THREE.Group();
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.42, 8), new THREE.MeshStandardMaterial({ color: 0xeae2f8, roughness: 0.8 }));
+      stem.position.y = 0.21;
+      m.add(stem);
+      const cap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.28, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.55, roughness: 0.4 })
+      );
+      cap.position.y = 0.38;
+      m.add(cap);
+      m.position.set(x, -3.28, z);
+      m.scale.setScalar(s);
+      return m;
+    }
+    worldGroup.add(createMushroom(-6.8, 1.5, 0x5ef2d6, 1.1));
+    worldGroup.add(createMushroom(-6.2, 2.0, 0xff8ec7, 0.75));
+    worldGroup.add(createMushroom(6.8, 1.4, 0xff8ec7, 1.05));
+    worldGroup.add(createMushroom(7.3, 0.8, 0x5ef2d6, 0.8));
+
+    function createLantern(x, z) {
+      const g = new THREE.Group();
+      const postMat = new THREE.MeshStandardMaterial({ color: 0x3b3559, metalness: 0.4, roughness: 0.6 });
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 2.1, 8), postMat);
+      post.position.y = 1.05;
+      post.castShadow = true;
+      g.add(post);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.08), postMat);
+      arm.position.set(x < 0 ? 0.22 : -0.22, 2.05, 0);
+      g.add(arm);
+      const orb = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.22, 1),
+        new THREE.MeshStandardMaterial({ color: 0xffe49e, emissive: 0xffb347, emissiveIntensity: 1.4 })
+      );
+      orb.position.set(x < 0 ? 0.42 : -0.42, 1.82, 0);
+      g.add(orb);
+      g.position.set(x, -3.3, z);
+      return g;
+    }
+    worldGroup.add(createLantern(-7.4, -0.5));
+    worldGroup.add(createLantern(7.4, -0.5));
+
+    const castleGroup = new THREE.Group();
+    castleGroup.position.set(0, 5.2, -23);
+    scene.add(castleGroup);
+    (function buildFloatingCastle() {
+      const rockMat = new THREE.MeshStandardMaterial({ color: 0x322a4d, roughness: 0.92, flatShading: true });
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xd8d4f2, roughness: 0.7 });
+      const roofMat = new THREE.MeshStandardMaterial({ color: 0x5f4bb6, emissive: 0x20154a, roughness: 0.5 });
+      const glowWinMat = new THREE.MeshStandardMaterial({ color: 0xffe699, emissive: 0xffb84d, emissiveIntensity: 1.5 });
+
+      const islandBottom = new THREE.Mesh(new THREE.ConeGeometry(5.6, 5.5, 9), rockMat);
+      islandBottom.rotation.x = Math.PI;
+      islandBottom.position.y = -2.8;
+      castleGroup.add(islandBottom);
+
+      castleGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.1, 0.8, 12), new THREE.MeshStandardMaterial({ color: 0x2b5364, roughness: 0.85 })));
+
+      const keep = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.8, 3.6), wallMat);
+      keep.position.y = 2.2;
+      castleGroup.add(keep);
+
+      const keepRoof = new THREE.Mesh(new THREE.ConeGeometry(3.2, 2.8, 4), roofMat);
+      keepRoof.rotation.y = Math.PI / 4;
+      keepRoof.position.y = 5.4;
+      castleGroup.add(keepRoof);
+
+      const mainTower = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.0, 5.2, 12), wallMat);
+      mainTower.position.set(0, 4.4, -0.2);
+      castleGroup.add(mainTower);
+
+      const mainSpire = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.6, 12), roofMat);
+      mainSpire.position.set(0, 8.2, -0.2);
+      castleGroup.add(mainSpire);
+
+      [[-2.2, 1.6], [2.2, 1.6], [-2.2, -1.6], [2.2, -1.6]].forEach(([tx, tz]) => {
+        const t = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 4.4, 10), wallMat);
+        t.position.set(tx, 2.5, tz);
+        castleGroup.add(t);
+        const r = new THREE.Mesh(new THREE.ConeGeometry(0.88, 1.8, 10), roofMat);
+        r.position.set(tx, 5.5, tz);
+        castleGroup.add(r);
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.55, 0.12), glowWinMat);
+        win.position.set(tx, 3.1, tz + (tz > 0 ? 0.65 : -0.65));
+        castleGroup.add(win);
+      });
+
+      const gate = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.2, 12), glowWinMat);
+      gate.rotation.x = Math.PI / 2;
+      gate.position.set(0, 1.3, 1.82);
+      castleGroup.add(gate);
+
+      [-1.1, 1.1].forEach(wx => {
+        const w = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.75, 0.15), glowWinMat);
+        w.position.set(wx, 2.7, 1.82);
+        castleGroup.add(w);
+      });
+
+      const crystal = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.6, 0),
+        new THREE.MeshStandardMaterial({ color: 0x6ef3d6, emissive: 0x3de8c8, emissiveIntensity: 1.4 })
+      );
+      crystal.position.set(0, 10.4, -0.2);
+      crystal.name = 'castleCrystal';
+      castleGroup.add(crystal);
+    })();
+
+    // 6. FLOATING 3D CHERRY BLOSSOM PETALS & FIREFLIES
+    const PETAL_COUNT = 140;
+    const petalMesh = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(0.18, 0.12),
+      new THREE.MeshBasicMaterial({ color: 0xffb3dc, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }),
+      PETAL_COUNT
+    );
+    scene.add(petalMesh);
+    const petalData = [];
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < PETAL_COUNT; i++) {
+      petalData.push({
+        x: (Math.random() - 0.5) * 28, y: Math.random() * 14 - 3, z: (Math.random() - 0.5) * 18 - 2,
+        vy: 0.35 + Math.random() * 0.45, vx: 0.25 + Math.random() * 0.35,
+        rx: Math.random() * Math.PI * 2, ry: Math.random() * Math.PI * 2, phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    const FIREFLY_COUNT = 75;
+    const fireflyPos = new Float32Array(FIREFLY_COUNT * 3);
+    const fireflySeeds = [];
+    for (let i = 0; i < FIREFLY_COUNT; i++) {
+      const bx = (Math.random() - 0.5) * 22, by = Math.random() * 7.5 - 2.8, bz = (Math.random() - 0.5) * 14 - 1;
+      fireflyPos[i * 3] = bx; fireflyPos[i * 3 + 1] = by; fireflyPos[i * 3 + 2] = bz;
+      fireflySeeds.push({ bx, by, bz, speed: 0.6 + Math.random() * 1.1, phase: Math.random() * 10 });
+    }
+    const fireflyGeo = new THREE.BufferGeometry();
+    fireflyGeo.setAttribute('position', new THREE.BufferAttribute(fireflyPos, 3));
+
+    function createGlowDotTexture(innerCol = '#ffe680', outerCol = 'rgba(255,216,107,0)') {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(0.3, innerCol); g.addColorStop(1, outerCol);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+    scene.add(new THREE.Points(fireflyGeo, new THREE.PointsMaterial({
+      size: 0.34, map: createGlowDotTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+    })));
+
+    // 7. 3D CROWNED CAT WITH MAGIC BASKET
+    const catGroup = new THREE.Group();
+    catGroup.position.set(0, -3.28, 1.4);
+    scene.add(catGroup);
+
+    let catTail, catBodyGroup, catBasket;
+    (function buildRoyalCat() {
+      catBodyGroup = new THREE.Group();
+      catGroup.add(catBodyGroup);
+
+      const furMat = new THREE.MeshStandardMaterial({ color: 0xffe4c4, roughness: 0.72 });
+      const innerEarMat = new THREE.MeshStandardMaterial({ color: 0xff9ec4, roughness: 0.7 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e182a, roughness: 0.2 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd54f, metalness: 0.75, roughness: 0.25, emissive: 0x4a3200 });
+
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 16), furMat);
+      body.scale.set(1, 1.15, 0.92); body.position.y = 0.72; body.castShadow = true;
+      catBodyGroup.add(body);
+
+      const cape = new THREE.Mesh(
+        new THREE.ConeGeometry(0.68, 0.95, 16, 1, true, Math.PI * 0.65, Math.PI * 0.7),
+        new THREE.MeshStandardMaterial({ color: 0x7b3fe4, roughness: 0.6, side: THREE.DoubleSide })
+      );
+      cape.position.set(0, 0.76, -0.15);
+      catBodyGroup.add(cape);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.56, 24, 20), furMat);
+      head.position.y = 1.62; head.castShadow = true;
+      catBodyGroup.add(head);
+
+      [-1, 1].forEach(side => {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 4), furMat);
+        ear.position.set(side * 0.34, 2.12, 0.02); ear.rotation.z = -side * 0.28; ear.rotation.y = Math.PI / 4;
+        catBodyGroup.add(ear);
+        const inner = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.26, 4), innerEarMat);
+        inner.position.set(side * 0.34, 2.09, 0.08); inner.rotation.z = -side * 0.28; inner.rotation.y = Math.PI / 4;
+        catBodyGroup.add(inner);
+
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), darkMat);
+        eye.position.set(side * 0.21, 1.66, 0.48);
+        catBodyGroup.add(eye);
+        const shine = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        shine.position.set(side * 0.21 + 0.025, 1.69, 0.55);
+        catBodyGroup.add(shine);
+        const cheek = new THREE.Mesh(
+          new THREE.SphereGeometry(0.075, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0xff8fb3, transparent: true, opacity: 0.75 })
+        );
+        cheek.scale.set(1.2, 0.7, 0.4); cheek.position.set(side * 0.34, 1.54, 0.44);
+        catBodyGroup.add(cheek);
+
+        const paw = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), furMat);
+        paw.position.set(side * 0.44, 0.96, 0.42);
+        catBodyGroup.add(paw);
+      });
+
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.07, 3), innerEarMat);
+      nose.rotation.x = Math.PI; nose.position.set(0, 1.56, 0.55);
+      catBodyGroup.add(nose);
+
+      const crownGroup = new THREE.Group();
+      crownGroup.position.set(0, 2.22, 0.02);
+      crownGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.16, 12), goldMat));
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.18, 6), goldMat);
+        spike.position.set(Math.cos(a) * 0.17, 0.14, Math.sin(a) * 0.17);
+        crownGroup.add(spike);
+      }
+      const gem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.06, 0),
+        new THREE.MeshStandardMaterial({ color: 0xff3b7f, emissive: 0xff1e6b, emissiveIntensity: 0.8 })
+      );
+      gem.position.set(0, 0.04, 0.23);
+      crownGroup.add(gem);
+      catBodyGroup.add(crownGroup);
+
+      catTail = new THREE.Group();
+      catTail.position.set(0, 0.45, -0.52);
+      const tailMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.65, 6, 10), furMat);
+      tailMesh.rotation.x = -0.9; tailMesh.position.set(0, 0.28, -0.25);
+      catTail.add(tailMesh);
+      catBodyGroup.add(catTail);
+
+      catBasket = new THREE.Group();
+      catBasket.position.set(0, 1.05, 0.86);
+      const basketBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.76, 0.52, 0.56, 20, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0xb97a45, roughness: 0.82, side: THREE.DoubleSide })
+      );
+      basketBody.castShadow = true;
+      catBasket.add(basketBody);
+
+      const basketBottom = new THREE.Mesh(new THREE.CircleGeometry(0.52, 20), new THREE.MeshStandardMaterial({ color: 0x8d582d, roughness: 0.9 }));
+      basketBottom.rotation.x = -Math.PI / 2; basketBottom.position.y = -0.26;
+      catBasket.add(basketBottom);
+
+      const basketRim = new THREE.Mesh(new THREE.TorusGeometry(0.77, 0.065, 10, 28), goldMat);
+      basketRim.rotation.x = Math.PI / 2; basketRim.position.y = 0.27;
+      catBasket.add(basketRim);
+
+      const basketGlow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.68, 24),
+        new THREE.MeshBasicMaterial({ color: 0x6ef3d6, transparent: true, opacity: 0.38, side: THREE.DoubleSide })
+      );
+      basketGlow.rotation.x = -Math.PI / 2; basketGlow.position.y = 0.12;
+      catBasket.add(basketGlow);
+
+      catBodyGroup.add(catBasket);
+    })();
+
+    // 8. CANVAS TEXTURES (WORD GEMS, WOOD PLANK, BOARD TILES & SLOTS)
+    function createWordGemTexture(word, isDistractor) {
+      const w = 512, h = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      if (isDistractor) {
+        grad.addColorStop(0, '#4c102f'); grad.addColorStop(0.5, '#7a193f'); grad.addColorStop(1, '#3b0c26');
+      } else {
+        grad.addColorStop(0, '#143d6b'); grad.addColorStop(0.5, '#1d698c'); grad.addColorStop(1, '#1d3670');
+      }
+
+      ctx.beginPath();
+      ctx.roundRect(12, 12, w - 24, h - 24, 46);
+      ctx.fillStyle = grad; ctx.fill();
+      ctx.lineWidth = 10; ctx.strokeStyle = isDistractor ? '#ff5c8a' : '#7ef9e0'; ctx.stroke();
+
+      ctx.beginPath();
+      ctx.roundRect(24, 22, w - 48, (h - 44) * 0.45, 32);
+      ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
+
+      const displayLabel = isDistractor ? `${word} ❌` : word;
+      let fontSize = 86;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      do {
+        ctx.font = `900 ${fontSize}px "Segoe UI", system-ui, sans-serif`;
+        if (ctx.measureText(displayLabel).width <= w - 76) break;
+        fontSize -= 4;
+      } while (fontSize > 26);
+
+      ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(8, 10, 26, 0.85)';
+      ctx.strokeText(displayLabel, w / 2, h / 2 + 4);
+      ctx.fillStyle = isDistractor ? '#ffd2df' : '#ffffff';
+      ctx.fillText(displayLabel, w / 2, h / 2 + 4);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createWoodPlankTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#7d4a26'; ctx.fillRect(0, 0, 512, 256);
+      ctx.strokeStyle = '#5d3417';
+      for (let i = 0; i < 28; i++) {
+        ctx.lineWidth = 2 + Math.random() * 4;
+        ctx.globalAlpha = 0.25 + Math.random() * 0.25;
+        ctx.beginPath();
+        const y = i * 10;
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(170, y + (Math.random() - 0.5) * 14, 340, y + (Math.random() - 0.5) * 14, 512, y);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+    const woodTex = createWoodPlankTexture();
+
+    function createBoardTileTexture(word, keyNum) {
+      const w = 384, h = 192;
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#ffe6a3'); grad.addColorStop(1, '#f3b768');
+      ctx.beginPath(); ctx.roundRect(8, 8, w - 16, h - 16, 26);
+      ctx.fillStyle = grad; ctx.fill();
+      ctx.lineWidth = 8; ctx.strokeStyle = '#7c471b'; ctx.stroke();
+
+      ctx.fillStyle = '#4f286e';
+      ctx.beginPath(); ctx.roundRect(22, 20, 44, 40, 12); ctx.fill();
+      ctx.fillStyle = '#ffd86b';
+      ctx.font = '900 24px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(keyNum), 44, 41);
+
+      let fontSize = 64;
+      do {
+        ctx.font = `900 ${fontSize}px "Segoe UI", sans-serif`;
+        if (ctx.measureText(word).width <= w - 64) break;
+        fontSize -= 4;
+      } while (fontSize > 24);
+
+      ctx.fillStyle = '#2b1506';
+      ctx.fillText(word, w / 2, h / 2 + 12);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createSlotTexture(slotNumber, state = 'empty') {
+      const w = 384, h = 192;
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      ctx.beginPath(); ctx.roundRect(8, 8, w - 16, h - 16, 26);
+      if (state === 'error') {
+        ctx.fillStyle = 'rgba(255, 65, 108, 0.38)'; ctx.strokeStyle = '#ff4b7a';
+      } else if (state === 'hover') {
+        ctx.fillStyle = 'rgba(110, 243, 214, 0.32)'; ctx.strokeStyle = '#6ef3d6';
+      } else {
+        ctx.fillStyle = 'rgba(24, 15, 10, 0.55)'; ctx.strokeStyle = '#ffd86b';
+      }
+      ctx.fill();
+      ctx.lineWidth = 7; ctx.setLineDash([18, 10]); ctx.stroke(); ctx.setLineDash([]);
+
+      ctx.fillStyle = state === 'error' ? '#ffb3c6' : 'rgba(255, 224, 145, 0.65)';
+      ctx.font = '800 52px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(slotNumber), w / 2, h / 2);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // 9. PARTICLE EFFECTS
+    const burstParticles = [];
+    const burstGeo = new THREE.OctahedronGeometry(0.11, 0);
+    function spawnBurst(pos, colorHex, count = 16, speed = 4.2) {
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(burstGeo, new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 }));
+        m.position.copy(pos);
+        const angle = Math.random() * Math.PI * 2;
+        const up = Math.random() * 1.1 + 0.2;
+        const spd = (0.35 + Math.random() * 0.85) * speed;
+        scene.add(m);
+        burstParticles.push({
+          mesh: m,
+          vel: new THREE.Vector3(Math.cos(angle) * spd, up * spd, (Math.random() - 0.5) * spd * 0.7),
+          life: 0, maxLife: 0.55 + Math.random() * 0.35
+        });
+      }
+    }
+
+    // 10. STAGE 2: 3D WOODEN SENTENCE BOARD
+    const boardGroup = new THREE.Group();
+    boardGroup.position.set(0, 0.9, 5.2);
+    boardGroup.visible = false;
+    scene.add(boardGroup);
+
+    const boardState = {
+      slots: [], tiles: [], draggingTile: null,
+      pointerDownPos: new THREE.Vector2(), hasMoved: false, locked: false
+    };
+    const boardDragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -5.2);
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+
+    function clearWoodenBoard() {
+      while (boardGroup.children.length > 0) boardGroup.remove(boardGroup.children[0]);
+      boardState.slots.forEach(s => { s.texNormal.dispose(); s.texHover.dispose(); s.texError.dispose(); });
+      boardState.tiles.forEach(t => t.tex.dispose());
+      boardState.slots = []; boardState.tiles = []; boardState.draggingTile = null; boardState.locked = false;
+    }
+
+    function buildWoodenBoard(words) {
+      clearWoodenBoard();
+      const count = words.length;
+      const boardW = Math.max(7.2, count * 2.05 + 1.1);
+      const boardH = 4.35;
+
+      const plank = new THREE.Mesh(
+        new THREE.BoxGeometry(boardW, boardH, 0.32),
+        new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.78, metalness: 0.05 })
+      );
+      plank.castShadow = true; plank.receiveShadow = true;
+      boardGroup.add(plank);
+
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0xffcf5c, metalness: 0.65, roughness: 0.3 });
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(boardW + 0.24, 0.18, 0.4), frameMat);
+      topBar.position.y = boardH / 2; boardGroup.add(topBar);
+      const botBar = topBar.clone(); botBar.position.y = -boardH / 2; boardGroup.add(botBar);
+      const leftBar = new THREE.Mesh(new THREE.BoxGeometry(0.18, boardH + 0.2, 0.4), frameMat);
+      leftBar.position.x = -boardW / 2; boardGroup.add(leftBar);
+      const rightBar = leftBar.clone(); rightBar.position.x = boardW / 2; boardGroup.add(rightBar);
+
+      [[-boardW/2, boardH/2], [boardW/2, boardH/2], [-boardW/2, -boardH/2], [boardW/2, -boardH/2]].forEach(([cx, cy]) => {
+        const g = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.22, 0),
+          new THREE.MeshStandardMaterial({ color: 0x6ef3d6, emissive: 0x35d6b8, emissiveIntensity: 0.8 })
+        );
+        g.position.set(cx, cy, 0.22);
+        boardGroup.add(g);
+      });
+
+      const spacing = 1.95;
+      const startX = -((count - 1) * spacing) / 2;
+
+      for (let i = 0; i < count; i++) {
+        const texNormal = createSlotTexture(i + 1, 'empty');
+        const texHover = createSlotTexture(i + 1, 'hover');
+        const texError = createSlotTexture(i + 1, 'error');
+        const slotMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.75, 0.9),
+          new THREE.MeshBasicMaterial({ map: texNormal, transparent: true })
+        );
+        const lx = startX + i * spacing, ly = 0.88;
+        slotMesh.position.set(lx, ly, 0.19);
+        slotMesh.userData = { type: 'slot', slotIndex: i };
+        boardGroup.add(slotMesh);
+        boardState.slots.push({
+          index: i, mesh: slotMesh, texNormal, texHover, texError,
+          occupiedByTile: null, localPos: new THREE.Vector3(lx, ly, 0.26)
+        });
+      }
+
+      const shuffled = [...words];
+      for (let attempt = 0; attempt < 5; attempt++) {
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        if (shuffled.some((w, idx) => w !== words[idx])) break;
+      }
+
+      for (let i = 0; i < count; i++) {
+        const word = shuffled[i], keyNum = i + 1;
+        const tex = createBoardTileTexture(word, keyNum);
+        const sideMat = new THREE.MeshStandardMaterial({ color: 0x9c6129 });
+        const tileMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(1.72, 0.86, 0.14),
+          [sideMat, sideMat, sideMat, sideMat, new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshStandardMaterial({ color: 0x7a491d })]
+        );
+        const homePos = new THREE.Vector3(startX + i * spacing, -0.95, 0.24);
+        tileMesh.position.copy(homePos);
+        tileMesh.castShadow = true;
+        tileMesh.userData = { type: 'tile', tileId: i };
+        boardGroup.add(tileMesh);
+        boardState.tiles.push({
+          id: i, word, keyNum, mesh: tileMesh,
+          homePos: homePos.clone(), targetPos: homePos.clone(), currentSlot: null, tex
+        });
+      }
+
+      boardGroup.scale.setScalar(0.05);
+      boardGroup.visible = true;
+    }
+
+    function placeTileInSlot(tile, slotIndex) {
+      if (boardState.locked) return;
+      const targetSlot = boardState.slots[slotIndex];
+      if (!targetSlot) return;
+      if (tile.currentSlot !== null) boardState.slots[tile.currentSlot].occupiedByTile = null;
+      if (targetSlot.occupiedByTile && targetSlot.occupiedByTile !== tile) {
+        const other = targetSlot.occupiedByTile;
+        other.currentSlot = null;
+        other.targetPos.copy(other.homePos);
+      }
+      targetSlot.occupiedByTile = tile;
+      tile.currentSlot = slotIndex;
+      tile.targetPos.copy(targetSlot.localPos);
+      sound.woodTap();
+      checkBoardCompletion();
+    }
+
+    function returnTileHome(tile) {
+      if (boardState.locked || tile.currentSlot === null) return;
+      boardState.slots[tile.currentSlot].occupiedByTile = null;
+      tile.currentSlot = null;
+      tile.targetPos.copy(tile.homePos);
+      sound.woodTap();
+    }
+
+    function resetBoardTiles() {
+      if (boardState.locked) return;
+      boardState.slots.forEach(s => { s.occupiedByTile = null; s.mesh.material.map = s.texNormal; });
+      boardState.tiles.forEach(t => { t.currentSlot = null; t.targetPos.copy(t.homePos); });
+      sound.woodTap();
+    }
+
+    function handleBoardKey(keyNum) {
+      if (game.stage !== 2 || boardState.locked) return;
+      const tile = boardState.tiles.find(t => t.keyNum === keyNum);
+      if (!tile) return;
+      if (tile.currentSlot !== null) returnTileHome(tile);
+      else {
+        const emptySlot = boardState.slots.find(s => !s.occupiedByTile);
+        if (emptySlot) placeTileInSlot(tile, emptySlot.index);
+      }
+    }
+
+    function checkBoardCompletion() {
+      if (boardState.slots.some(s => !s.occupiedByTile)) return;
+      const builtWords = boardState.slots.map(s => s.occupiedByTile.word);
+      const targetWords = game.currentSentence.words;
+      const isCorrect = builtWords.every((w, i) => w === targetWords[i]);
+
+      if (isCorrect) {
+        boardState.locked = true;
+        sound.fanfare();
+        const wp = new THREE.Vector3();
+        boardGroup.getWorldPosition(wp);
+        spawnBurst(wp, 0xffd86b, 26, 5.5);
+        showToast('Chính xác! ✨', 'rgba(110, 243, 214, 0.9)', '#081b26');
+        setTimeout(() => enterStage3(), 750);
+      } else {
+        boardState.locked = true;
+        sound.boardError();
+        boardState.slots.forEach((s, idx) => {
+          if (s.occupiedByTile.word !== targetWords[idx]) s.mesh.material.map = s.texError;
+        });
+        showToast('Thứ tự chưa đúng, thử lại nhé!', 'rgba(255, 92, 124, 0.9)', '#ffffff');
+        game.boardShake = 0.45;
+        setTimeout(() => { boardState.locked = false; resetBoardTiles(); }, 850);
+      }
+    }
+
+    // 11. STAGE 3: 3D GOLDEN STAR TREASURE CHEST
+    const chestGroup = new THREE.Group();
+    chestGroup.position.set(0, -2.5, 3.8);
+    chestGroup.visible = false;
+    scene.add(chestGroup);
+
+    let chestLid, chestOpenProgress = 0;
+    (function buildTreasureChest() {
+      const pedestal = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.4, 1.65, 0.65, 24),
+        new THREE.MeshStandardMaterial({ color: 0x3b4875, roughness: 0.7 })
+      );
+      pedestal.position.y = -0.45; pedestal.receiveShadow = true;
+      chestGroup.add(pedestal);
+
+      const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.65 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd54f, metalness: 0.78, roughness: 0.25, emissive: 0x452c00 });
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.85, 1.15), woodMat);
+      base.position.y = 0.3; base.castShadow = true;
+      chestGroup.add(base);
+
+      [-0.6, 0.6].forEach(bx => {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.88, 1.2), goldMat);
+        band.position.set(bx, 0.3, 0);
+        chestGroup.add(band);
+      });
+
+      const coinPile = new THREE.Mesh(
+        new THREE.SphereGeometry(0.65, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        new THREE.MeshStandardMaterial({ color: 0xffe46b, emissive: 0xffaa00, emissiveIntensity: 0.65, metalness: 0.8, roughness: 0.2 })
+      );
+      coinPile.scale.set(1.1, 0.45, 0.72); coinPile.position.y = 0.62;
+      chestGroup.add(coinPile);
+
+      chestLid = new THREE.Group();
+      chestLid.position.set(0, 0.72, -0.57);
+      const lidMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 1.76, 16, 1, false, 0, Math.PI), woodMat);
+      lidMesh.rotation.z = Math.PI / 2; lidMesh.position.set(0, 0, 0.57);
+      chestLid.add(lidMesh);
+
+      const lidLock = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.12), goldMat);
+      lidLock.position.set(0, 0.05, 1.15);
+      chestLid.add(lidLock);
+      chestGroup.add(chestLid);
+    })();
+
+    // 12. STAGE 1 FALLING WORD GEMS & LIGHT TRAILS
+    const fallingGems = [];
+    const trailParticles = [];
+    const trailSphereGeo = new THREE.SphereGeometry(0.09, 6, 6);
+
+    function spawnFallingGem() {
+      const sentence = game.currentSentence;
+      if (!sentence) return;
+      const remaining = sentence.words.filter(w => !game.collectedWords.includes(w));
+      const spawnGood = remaining.length > 0 && Math.random() < 0.62;
+
+      const word = spawnGood
+        ? remaining[Math.floor(Math.random() * remaining.length)]
+        : sentence.distractors[Math.floor(Math.random() * sentence.distractors.length)];
+      const isDistractor = !spawnGood;
+
+      const gemGroup = new THREE.Group();
+      const tex = createWordGemTexture(word, isDistractor);
+      const rimMat = new THREE.MeshStandardMaterial({
+        color: isDistractor ? 0x991f48 : 0x24829c,
+        emissive: isDistractor ? 0x550022 : 0x0a384a
+      });
+      const faceMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
+      const backing = new THREE.Mesh(
+        new THREE.BoxGeometry(2.02, 1.02, 0.16),
+        [rimMat, rimMat, rimMat, rimMat, faceMat, faceMat]
+      );
+      backing.castShadow = true;
+      gemGroup.add(backing);
+
+      const xRange = Math.min(5.6, Math.max(3.6, camera.aspect * 4.2));
+      const x = (Math.random() * 2 - 1) * xRange;
+      gemGroup.position.set(x, 7.6, 2.26);
+      scene.add(gemGroup);
+
+      fallingGems.push({
+        group: gemGroup, tex, word, isDistractor, baseX: x,
+        speed: 2.15 + Math.random() * 0.85,
+        swayPhase: Math.random() * Math.PI * 2,
+        swayAmp: 0.25 + Math.random() * 0.25,
+        trailTimer: 0
+      });
+    }
+
+    function clearFallingGems() {
+      fallingGems.forEach(g => { scene.remove(g.group); g.tex.dispose(); });
+      fallingGems.length = 0;
+    }
+
+    // 13. GAME STATE & FLOW CONTROLLER
+    const game = {
+      active: false, stage: 0, sessionCount: 10, deck: [], sentenceIndex: 0,
+      currentSentence: null, collectedWords: [], hearts: 3, maxHearts: 3,
+      score: 0, combo: 0, elapsedTime: 0, spawnTimer: 0,
+      catX: 0, catTargetX: 0, catBounce: 0, cameraShake: 0, boardShake: 0, chestStarTimer: 0
+    };
+    const keys = { left: false, right: false };
+
+    const elHud = document.getElementById('hud');
+    const elStage = document.getElementById('hud-stage');
+    const elHearts = document.getElementById('hud-hearts');
+    const elScore = document.getElementById('hud-score');
+    const elTime = document.getElementById('hud-time');
+    const elProgress = document.getElementById('hud-progress');
+    const elPromptEmoji = document.getElementById('prompt-emoji');
+    const elPromptVi = document.getElementById('prompt-vi');
+    const elPromptSub = document.getElementById('prompt-sub');
+    const elBasketBar = document.getElementById('basket-bar');
+    const elBasketChips = document.getElementById('basket-chips');
+    const elStage2Hint = document.getElementById('stage2-hint');
+    const elStage3Panel = document.getElementById('stage3-panel');
+    const elStartScreen = document.getElementById('start-screen');
+    const elEndScreen = document.getElementById('end-screen');
+    const elDamageFlash = document.getElementById('damage-flash');
+    const elToast = document.getElementById('toast');
+
+    let toastTimeout = null;
+    function showToast(msg, bg = 'rgba(18,22,48,0.85)', color = '#fff') {
+      elToast.textContent = msg;
+      elToast.style.background = bg;
+      elToast.style.color = color;
+      elToast.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => elToast.classList.remove('show'), 1100);
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateHUD() {
+      elHearts.textContent = game.hearts > 0 ? '❤️'.repeat(game.hearts) : '💔';
+      elScore.textContent = String(game.score);
+      elTime.textContent = formatTime(game.elapsedTime);
+      elProgress.textContent = `Câu ${Math.min(game.sentenceIndex + 1, game.deck.length)}/${game.deck.length}`;
+
+      if (game.currentSentence) {
+        elPromptEmoji.textContent = game.currentSentence.emoji;
+        elPromptVi.textContent = `"${game.currentSentence.vi}"`;
+        elBasketChips.innerHTML = '';
+        const total = game.currentSentence.words.length;
+        for (let i = 0; i < total; i++) {
+          const chip = document.createElement('span');
+          if (i < game.collectedWords.length) {
+            chip.className = 'word-chip collected';
+            chip.textContent = game.collectedWords[i];
+          } else {
+            chip.className = 'word-chip empty';
+            chip.textContent = '?';
+          }
+          elBasketChips.appendChild(chip);
+        }
+      }
+    }
+
+    function startNewGame() {
+      sound.ensureCtx();
+      const pool = [...SENTENCE_BANK];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      game.deck = pool.slice(0, game.sessionCount);
+      game.sentenceIndex = 0;
+      game.hearts = game.maxHearts;
+      game.score = 0;
+      game.combo = 0;
+      game.elapsedTime = 0;
+      game.active = true;
+
+      elStartScreen.classList.add('hidden');
+      elEndScreen.classList.add('hidden');
+      elHud.classList.add('visible');
+      loadSentence(0);
+    }
+
+    function loadSentence(idx) {
+      game.sentenceIndex = idx;
+      game.currentSentence = game.deck[idx];
+      game.collectedWords = [];
+      enterStage1();
+    }
+
+    function enterStage1() {
+      game.stage = 1;
+      game.spawnTimer = 0.25;
+      clearFallingGems();
+      clearWoodenBoard();
+      boardGroup.visible = false;
+      chestGroup.visible = false;
+      catGroup.visible = true;
+
+      elStage.textContent = 'Giai đoạn 1/3 • Bắt từ rơi';
+      elPromptSub.textContent = 'Di chuyển mèo (← → / A D / Chuột / Chạm) hứng từ ĐÚNG và né từ nhiễu ❌';
+      elBasketBar.style.display = 'flex';
+      elStage2Hint.classList.remove('visible');
+      elStage3Panel.classList.remove('visible');
+      updateHUD();
+    }
+
+    function enterStage2() {
+      game.stage = 2;
+      clearFallingGems();
+      chestGroup.visible = false;
+
+      elStage.textContent = 'Giai đoạn 2/3 • Ghép câu 3D';
+      elPromptSub.textContent = 'Xếp các từ thu thập được vào đúng thứ tự ô trống trên bảng gỗ!';
+      elBasketBar.style.display = 'none';
+      elStage2Hint.classList.add('visible');
+      elStage3Panel.classList.remove('visible');
+
+      buildWoodenBoard(game.currentSentence.words);
+      updateHUD();
+    }
+
+    function enterStage3() {
+      game.stage = 3;
+      clearWoodenBoard();
+      boardGroup.visible = false;
+      elStage2Hint.classList.remove('visible');
+      elBasketBar.style.display = 'none';
+
+      const bonus = 100 + game.hearts * 20;
+      game.score += bonus;
+
+      const fullEn = `${game.currentSentence.words.join(' ')}.`;
+      document.getElementById('s3-en').textContent = `${fullEn} ✓`;
+      document.getElementById('s3-vi').textContent = `(${game.currentSentence.vi})`;
+      document.getElementById('s3-reward').textContent = `+${bonus} ⭐ Mở rương sao vàng!`;
+
+      const isLast = game.sentenceIndex >= game.deck.length - 1;
+      document.getElementById('btn-next').textContent = isLast ? 'Xem kết quả 🏆' : 'Câu tiếp theo ➜';
+
+      elStage.textContent = 'Giai đoạn 3/3 • Phần thưởng';
+      elPromptSub.textContent = 'Rương sao vàng đã mở! Nhấn nút loa để nghe lại câu tiếng Anh chuẩn.';
+      elStage3Panel.classList.add('visible');
+
+      chestGroup.visible = true;
+      chestOpenProgress = 0;
+      chestLid.rotation.x = 0;
+      game.chestStarTimer = 0.05;
+      updateHUD();
+      setTimeout(() => sound.speak(fullEn), 280);
+    }
+
+    function advanceNextSentence() {
+      if (game.sentenceIndex + 1 >= game.deck.length) endGame(true);
+      else loadSentence(game.sentenceIndex + 1);
+    }
+
+    function endGame(victory) {
+      game.active = false;
+      game.stage = 0;
+      clearFallingGems();
+      clearWoodenBoard();
+      boardGroup.visible = false;
+      chestGroup.visible = false;
+      elStage3Panel.classList.remove('visible');
+      elHud.classList.remove('visible');
+
+      const completed = victory ? game.deck.length : game.sentenceIndex;
+      document.getElementById('end-title').textContent = victory ? 'Hoàn thành xuất sắc! 🏆' : 'Hết mạng mất rồi! 💔';
+      document.getElementById('end-desc').textContent = victory
+        ? 'Chú mèo hoàng gia đã chinh phục toàn bộ cơn mưa từ vựng phép thuật!'
+        : 'Đừng nản nhé, thử lại để giúp chú mèo né các từ gây nhiễu nha!';
+      document.getElementById('end-score').textContent = `${game.score} ⭐`;
+      document.getElementById('end-sentences').textContent = `${completed} / ${game.deck.length}`;
+      document.getElementById('end-time').textContent = formatTime(game.elapsedTime);
+      document.getElementById('end-hearts').textContent = game.hearts > 0 ? '❤️'.repeat(game.hearts) : '0 ❤️';
+
+      elEndScreen.classList.remove('hidden');
+      if (victory) sound.fanfare();
+    }
+
+    // 14. INPUT CONTROLS
+    function updatePointerNDC(clientX, clientY) {
+      pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+      pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+    }
+
+    function updateCatFromClientX(clientX) {
+      if (game.stage !== 1) return;
+      const norm = (clientX / window.innerWidth) * 2 - 1;
+      const limit = Math.min(6.0, Math.max(3.6, camera.aspect * 4.5));
+      game.catTargetX = THREE.MathUtils.clamp(norm * (limit + 0.6), -limit, limit);
+    }
+
+    const canvasEl = renderer.domElement;
+    canvasEl.addEventListener('pointerdown', (e) => {
+      sound.ensureCtx();
+      if (game.stage === 1) {
+        updateCatFromClientX(e.clientX);
+      } else if (game.stage === 2 && !boardState.locked) {
+        updatePointerNDC(e.clientX, e.clientY);
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObjects(boardState.tiles.map(t => t.mesh), false);
+        if (hits.length > 0) {
+          const hitTile = boardState.tiles.find(t => t.mesh === hits[0].object);
+          if (hitTile) {
+            boardState.draggingTile = hitTile;
+            boardState.pointerDownPos.set(e.clientX, e.clientY);
+            boardState.hasMoved = false;
+            hitTile.mesh.position.z = 0.55;
+            return;
+          }
+        }
+        const slotHits = raycaster.intersectObjects(boardState.slots.map(s => s.mesh), false);
+        if (slotHits.length > 0) {
+          const slot = boardState.slots[slotHits[0].object.userData.slotIndex];
+          if (slot && slot.occupiedByTile) returnTileHome(slot.occupiedByTile);
+        }
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (game.stage === 1) {
+        updateCatFromClientX(e.clientX);
+      } else if (game.stage === 2 && boardState.draggingTile) {
+        if (Math.hypot(e.clientX - boardState.pointerDownPos.x, e.clientY - boardState.pointerDownPos.y) > 8) {
+          boardState.hasMoved = true;
+        }
+        if (boardState.hasMoved) {
+          updatePointerNDC(e.clientX, e.clientY);
+          raycaster.setFromCamera(pointerNDC, camera);
+          const worldPt = new THREE.Vector3();
+          if (raycaster.ray.intersectPlane(boardDragPlane, worldPt)) {
+            const localPt = boardGroup.worldToLocal(worldPt.clone());
+            boardState.draggingTile.targetPos.set(
+              THREE.MathUtils.clamp(localPt.x, -4.5, 4.5),
+              THREE.MathUtils.clamp(localPt.y, -2.2, 2.2),
+              0.55
+            );
+          }
+          boardState.slots.forEach(s => {
+            const dist = Math.hypot(boardState.draggingTile.targetPos.x - s.localPos.x, boardState.draggingTile.targetPos.y - s.localPos.y);
+            s.mesh.material.map = dist < 1.15 ? s.texHover : s.texNormal;
+          });
+        }
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (game.stage === 2 && boardState.draggingTile) {
+        const tile = boardState.draggingTile;
+        boardState.draggingTile = null;
+        boardState.slots.forEach(s => (s.mesh.material.map = s.texNormal));
+
+        if (!boardState.hasMoved) {
+          if (tile.currentSlot !== null) returnTileHome(tile);
+          else {
+            const emptySlot = boardState.slots.find(s => !s.occupiedByTile);
+            if (emptySlot) placeTileInSlot(tile, emptySlot.index);
+          }
+        } else {
+          let bestSlot = null, bestDist = 1.25;
+          boardState.slots.forEach(s => {
+            const d = Math.hypot(tile.targetPos.x - s.localPos.x, tile.targetPos.y - s.localPos.y);
+            if (d < bestDist) { bestDist = d; bestSlot = s; }
+          });
+          if (bestSlot) placeTileInSlot(tile, bestSlot.index);
+          else {
+            if (tile.currentSlot !== null) {
+              boardState.slots[tile.currentSlot].occupiedByTile = null;
+              tile.currentSlot = null;
+            }
+            tile.targetPos.copy(tile.homePos);
+            sound.woodTap();
+          }
+        }
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      if (game.stage === 2 && ['1', '2', '3', '4'].includes(e.key)) handleBoardKey(Number(e.key));
+      else if (game.stage === 2 && e.key === 'Backspace') {
+        for (let i = boardState.slots.length - 1; i >= 0; i--) {
+          if (boardState.slots[i].occupiedByTile) {
+            returnTileHome(boardState.slots[i].occupiedByTile);
+            break;
+          }
+        }
+      } else if (game.stage === 3 && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        advanceNextSentence();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+    });
+
+    document.querySelectorAll('.mode-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        game.sessionCount = Number(btn.dataset.count);
+      });
+    });
+
+    document.getElementById('btn-start').addEventListener('click', startNewGame);
+    document.getElementById('btn-restart').addEventListener('click', startNewGame);
+    document.getElementById('btn-reset-board').addEventListener('click', resetBoardTiles);
+    document.getElementById('btn-next').addEventListener('click', advanceNextSentence);
+    document.getElementById('btn-speak').addEventListener('click', () => {
+      if (game.currentSentence) sound.speak(`${game.currentSentence.words.join(' ')}.`);
+    });
+
+    const btnMute = document.getElementById('btn-mute');
+    btnMute.addEventListener('click', () => {
+      sound.muted = !sound.muted;
+      btnMute.textContent = sound.muted ? '🔇' : '🔊';
+    });
+
+    // 15. WINDOW RESIZE
+    function handleResize() {
+      const w = window.innerWidth, h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.fov = camera.aspect < 0.85 ? 64 : camera.aspect < 1.15 ? 56 : 50;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    }
+    window.addEventListener('resize', handleResize);
+    handleResize();
+
+    // 16. MAIN ANIMATION LOOP (THREE.Clock)
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      skyUniforms.uTime.value = elapsed;
+
+      castleGroup.position.y = 5.2 + Math.sin(elapsed * 0.7) * 0.45;
+      const castleCrystal = castleGroup.getObjectByName('castleCrystal');
+      if (castleCrystal) {
+        castleCrystal.rotation.y = elapsed * 1.1;
+        castleCrystal.position.y = 10.4 + Math.sin(elapsed * 2.0) * 0.25;
+      }
+
+      runeRing.rotation.z = elapsed * 0.15;
+      runeRing.material.opacity = 0.28 + Math.sin(elapsed * 2.2) * 0.1;
+
+      for (let i = 0; i < PETAL_COUNT; i++) {
+        const p = petalData[i];
+        p.y -= p.vy * dt;
+        p.x += Math.sin(elapsed * 1.1 + p.phase) * p.vx * dt;
+        p.rx += dt * 1.3; p.ry += dt * 1.7;
+        if (p.y < -3.5) { p.y = 11.5; p.x = (Math.random() - 0.5) * 26; }
+        dummy.position.set(p.x, p.y, p.z);
+        dummy.rotation.set(p.rx, p.ry, p.phase);
+        dummy.updateMatrix();
+        petalMesh.setMatrixAt(i, dummy.matrix);
+      }
+      petalMesh.instanceMatrix.needsUpdate = true;
+
+      const ffAttr = fireflyGeo.attributes.position;
+      for (let i = 0; i < FIREFLY_COUNT; i++) {
+        const s = fireflySeeds[i];
+        ffAttr.setXYZ(
+          i,
+          s.bx + Math.sin(elapsed * s.speed + s.phase) * 0.9,
+          s.by + Math.cos(elapsed * s.speed * 0.8 + s.phase) * 0.55,
+          s.bz + Math.sin(elapsed * 0.7 + s.phase) * 0.6
+        );
+      }
+      ffAttr.needsUpdate = true;
+
+      for (let i = burstParticles.length - 1; i >= 0; i--) {
+        const bp = burstParticles[i];
+        bp.life += dt;
+        if (bp.life >= bp.maxLife) {
+          scene.remove(bp.mesh); bp.mesh.material.dispose(); burstParticles.splice(i, 1); continue;
+        }
+        bp.vel.y -= 6.5 * dt;
+        bp.mesh.position.addScaledVector(bp.vel, dt);
+        bp.mesh.rotation.x += dt * 6; bp.mesh.rotation.y += dt * 5;
+        bp.mesh.material.opacity = 1 - bp.life / bp.maxLife;
+        bp.mesh.scale.setScalar(1 - (bp.life / bp.maxLife) * 0.6);
+      }
+
+      for (let i = trailParticles.length - 1; i >= 0; i--) {
+        const tp = trailParticles[i];
+        tp.life += dt;
+        if (tp.life >= tp.maxLife) {
+          scene.remove(tp.mesh); tp.mesh.material.dispose(); trailParticles.splice(i, 1); continue;
+        }
+        const ratio = tp.life / tp.maxLife;
+        tp.mesh.position.y += 0.5 * dt;
+        tp.mesh.material.opacity = (1 - ratio) * 0.75;
+        tp.mesh.scale.setScalar((1 - ratio) * tp.startScale);
+      }
+
+      if (game.active) {
+        game.elapsedTime += dt;
+        elTime.textContent = formatTime(game.elapsedTime);
+
+        const limit = Math.min(6.0, Math.max(3.6, camera.aspect * 4.5));
+        if (game.stage === 1) {
+          if (keys.left) game.catTargetX -= 9.5 * dt;
+          if (keys.right) game.catTargetX += 9.5 * dt;
+          game.catTargetX = THREE.MathUtils.clamp(game.catTargetX, -limit, limit);
+        } else {
+          game.catTargetX = THREE.MathUtils.lerp(game.catTargetX, -limit * 0.72, dt * 2.5);
+        }
+
+        const prevX = game.catX;
+        game.catX = THREE.MathUtils.lerp(game.catX, game.catTargetX, Math.min(1, dt * 14));
+        const velX = (game.catX - prevX) / Math.max(dt, 0.001);
+        catGroup.position.x = game.catX;
+        catBodyGroup.rotation.z = THREE.MathUtils.clamp(-velX * 0.035, -0.25, 0.25);
+        catTail.rotation.y = Math.sin(elapsed * 5.2) * 0.45;
+        if (game.catBounce > 0) {
+          game.catBounce = Math.max(0, game.catBounce - dt * 4);
+          catBodyGroup.position.y = Math.sin(game.catBounce * Math.PI) * 0.35;
+        } else {
+          catBodyGroup.position.y = Math.abs(Math.sin(elapsed * 3.0)) * 0.04;
+        }
+
+        if (game.stage === 1) {
+          game.spawnTimer -= dt;
+          if (game.spawnTimer <= 0 && fallingGems.length < 5) {
+            spawnFallingGem();
+            game.spawnTimer = 1.05 + Math.random() * 0.45;
+          }
+
+          for (let i = fallingGems.length - 1; i >= 0; i--) {
+            const g = fallingGems[i];
+            g.group.position.y -= g.speed * dt;
+            g.group.position.x = g.baseX + Math.sin(elapsed * 2.1 + g.swayPhase) * g.swayAmp;
+            g.group.rotation.y = Math.sin(elapsed * 2.0 + g.swayPhase) * 0.14;
+
+            g.trailTimer -= dt;
+            if (g.trailTimer <= 0) {
+              g.trailTimer = 0.045;
+              const tm = new THREE.Mesh(
+                trailSphereGeo,
+                new THREE.MeshBasicMaterial({ color: g.isDistractor ? 0xff4b7a : 0x6ef3d6, transparent: true, opacity: 0.75 })
+              );
+              tm.position.set(g.group.position.x + (Math.random() - 0.5) * 0.65, g.group.position.y + 0.45, g.group.position.z - 0.08);
+              scene.add(tm);
+              trailParticles.push({ mesh: tm, life: 0, maxLife: 0.45, startScale: 0.8 + Math.random() * 0.7 });
+            }
+
+            if (Math.abs(g.group.position.x - game.catX) < 1.28 && Math.abs(g.group.position.y - (-2.15)) < 0.85) {
+              const catchPos = g.group.position.clone();
+              scene.remove(g.group); g.tex.dispose(); fallingGems.splice(i, 1);
+
+              if (g.isDistractor) {
+                game.hearts = Math.max(0, game.hearts - 1);
+                game.combo = 0; game.cameraShake = 0.42;
+                sound.catchBad();
+                spawnBurst(catchPos, 0xff3b6b, 18, 4.5);
+                elDamageFlash.classList.add('active');
+                setTimeout(() => elDamageFlash.classList.remove('active'), 180);
+                showToast(`Ôi! Tránh "${g.word}" nhé! -1 ❤️`, 'rgba(255, 65, 108, 0.9)', '#ffffff');
+                updateHUD();
+                if (game.hearts <= 0) { endGame(false); break; }
+              } else {
+                game.catBounce = 1.0;
+                if (!game.collectedWords.includes(g.word)) {
+                  game.collectedWords.push(g.word);
+                  game.score += 30 + game.combo * 5;
+                  game.combo += 1;
+                  sound.catchGood(game.combo);
+                  spawnBurst(catchPos, 0x6ef3d6, 20, 4.8);
+                  showToast(`+ ${g.word} ✨`, 'rgba(110, 243, 214, 0.9)', '#071b24');
+                } else {
+                  game.score += 10;
+                  sound.catchGood(0);
+                  spawnBurst(catchPos, 0xffd86b, 12, 3.5);
+                }
+                updateHUD();
+                if (game.collectedWords.length >= game.currentSentence.words.length) {
+                  setTimeout(() => { if (game.active && game.stage === 1) enterStage2(); }, 420);
+                  break;
+                }
+              }
+              continue;
+            }
+
+            if (g.group.position.y < -4.4) {
+              scene.remove(g.group); g.tex.dispose(); fallingGems.splice(i, 1);
+            }
+          }
+        }
+
+        if (game.stage === 2) {
+          const targetBoardScale = Math.min(1, camera.aspect * 1.15);
+          boardGroup.scale.lerp(new THREE.Vector3(targetBoardScale, targetBoardScale, targetBoardScale), dt * 8);
+          if (game.boardShake > 0) {
+            game.boardShake = Math.max(0, game.boardShake - dt);
+            boardGroup.position.x = Math.sin(elapsed * 45) * game.boardShake * 0.35;
+          } else {
+            boardGroup.position.x = THREE.MathUtils.lerp(boardGroup.position.x, 0, dt * 10);
+          }
+          boardState.tiles.forEach(t => t.mesh.position.lerp(t.targetPos, Math.min(1, dt * 15)));
+        }
+
+        if (game.stage === 3) {
+          chestOpenProgress = Math.min(1, chestOpenProgress + dt * 2.2);
+          chestLid.rotation.x = -chestOpenProgress * 1.55;
+          chestGroup.rotation.y = Math.sin(elapsed * 1.2) * 0.14;
+          game.chestStarTimer -= dt;
+          if (game.chestStarTimer <= 0) {
+            game.chestStarTimer = 0.28;
+            spawnBurst(new THREE.Vector3(0, -1.6, 3.8), Math.random() < 0.5 ? 0xffd86b : 0x6ef3d6, 7, 3.8);
+          }
+        }
+      } else {
+        catBodyGroup.position.y = Math.abs(Math.sin(elapsed * 2.4)) * 0.05;
+        catTail.rotation.y = Math.sin(elapsed * 3.5) * 0.4;
+      }
+
+      if (game.cameraShake > 0) {
+        game.cameraShake = Math.max(0, game.cameraShake - dt * 1.6);
+        camera.position.set(
+          BASE_CAM_POS.x + (Math.random() - 0.5) * game.cameraShake * 0.65,
+          BASE_CAM_POS.y + (Math.random() - 0.5) * game.cameraShake * 0.45,
+          BASE_CAM_POS.z
+        );
+      } else {
+        camera.position.lerp(BASE_CAM_POS, dt * 6);
+      }
+      camera.lookAt(BASE_LOOK_AT);
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>

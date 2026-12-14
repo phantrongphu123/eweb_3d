@@ -1,0 +1,2706 @@
+```html
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Diamond Mining 3D - Đào Kim Cương & Boss Golem</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-glass: rgba(12, 18, 32, 0.78);
+      --bg-glass-strong: rgba(10, 15, 28, 0.92);
+      --border-glass: rgba(255, 255, 255, 0.16);
+      --gold: #ffd166;
+      --diamond: #38bdf8;
+      --emerald: #34d399;
+      --danger: #fb7185;
+      --purple: #c084fc;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070b14;
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      cursor: default;
+    }
+
+    /* HUD Layer */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 16px;
+      gap: 8px;
+    }
+
+    .pointer-auto {
+      pointer-events: auto;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stats-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-glass);
+      border-radius: 999px;
+      padding: 6px 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .stat-pill.bump {
+      transform: scale(1.12);
+      border-color: var(--gold);
+    }
+
+    .hearts-wrap {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 1.05rem;
+    }
+
+    .heart.lost {
+      filter: grayscale(1) opacity(0.3);
+      transform: scale(0.85);
+    }
+
+    .item-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-glass);
+      font-size: 0.85rem;
+      font-weight: 700;
+      opacity: 0.38;
+      transition: all 0.3s ease;
+    }
+
+    .item-badge.active {
+      opacity: 1;
+      border-color: var(--gold);
+      background: rgba(255, 209, 102, 0.16);
+      box-shadow: 0 0 14px rgba(255, 209, 102, 0.32);
+    }
+
+    .item-badge.shield.active {
+      border-color: var(--diamond);
+      background: rgba(56, 189, 248, 0.18);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-glass);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 7px 13px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* 10-Level Progress Bar */
+    .progress-strip {
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      max-width: 920px;
+      width: 100%;
+      margin: 0 auto;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .stage-label {
+      display: flex;
+      flex-direction: column;
+      min-width: 150px;
+    }
+
+    .stage-title {
+      font-size: 0.78rem;
+      color: var(--gold);
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .biome-name {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .nodes-track {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      padding: 4px 4px;
+    }
+
+    .nodes-line-bg {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      top: 50%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 4px;
+      transform: translateY(-50%);
+      z-index: 0;
+    }
+
+    .nodes-line-fill {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      height: 4px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald), var(--diamond), var(--gold));
+      border-radius: 4px;
+      transform: translateY(-50%);
+      z-index: 1;
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .stage-node {
+      position: relative;
+      z-index: 2;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--muted);
+      transition: all 0.3s ease;
+    }
+
+    .stage-node.milestone {
+      width: 30px;
+      height: 30px;
+      border-color: rgba(255, 209, 102, 0.65);
+    }
+
+    .stage-node.done {
+      background: var(--emerald);
+      border-color: #a7f3d0;
+      color: #06281e;
+    }
+
+    .stage-node.current {
+      background: var(--diamond);
+      border-color: #ffffff;
+      color: #041d2e;
+      transform: scale(1.2);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.85);
+    }
+
+    .stage-node.boss {
+      border-color: #fb7185;
+      font-size: 0.85rem;
+    }
+
+    .stage-node .milestone-tip {
+      position: absolute;
+      top: 32px;
+      white-space: nowrap;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--gold);
+      background: rgba(10, 15, 28, 0.9);
+      padding: 1px 5px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 209, 102, 0.3);
+      pointer-events: none;
+    }
+
+    /* Question Card */
+    .center-upper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .question-card {
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-glass);
+      border-radius: 20px;
+      padding: 11px 18px;
+      max-width: 680px;
+      width: 100%;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .question-main {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .clue-box {
+      width: 62px;
+      height: 62px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .color-gem-preview {
+      width: 38px;
+      height: 38px;
+      transform: rotate(45deg);
+      border-radius: 7px;
+      border: 2px solid rgba(255,255,255,0.65);
+      box-shadow: 0 0 18px currentColor;
+    }
+
+    .question-text-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .q-category {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--diamond);
+    }
+
+    .q-prompt {
+      font-size: 1.15rem;
+      font-weight: 800;
+      line-height: 1.25;
+      color: #ffffff;
+    }
+
+    .q-ipa {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      color: var(--gold);
+      font-weight: 700;
+      font-family: 'Lucida Sans Unicode', 'DejaVu Sans', sans-serif;
+    }
+
+    .speak-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.18);
+      color: #fff;
+      font-size: 1.35rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.18s ease;
+    }
+
+    .speak-btn:hover {
+      background: rgba(56, 189, 248, 0.35);
+      transform: scale(1.06);
+    }
+
+    .speak-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Boss Bar */
+    .boss-bar {
+      display: none;
+      background: rgba(65, 12, 28, 0.86);
+      border: 1px solid rgba(251, 113, 133, 0.55);
+      border-radius: 14px;
+      padding: 7px 16px;
+      max-width: 520px;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 0 22px rgba(251, 113, 133, 0.3);
+    }
+
+    .boss-bar.visible {
+      display: flex;
+    }
+
+    .boss-name {
+      font-weight: 900;
+      font-size: 0.9rem;
+      color: #fda4af;
+      letter-spacing: 0.4px;
+    }
+
+    .boss-pips {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .boss-pip {
+      width: 28px;
+      height: 12px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      transition: all 0.3s ease;
+    }
+
+    .boss-pip.charged {
+      background: linear-gradient(90deg, #facc15, #fb7185);
+      border-color: #fff;
+      box-shadow: 0 0 12px #fb7185;
+    }
+
+    /* Bottom Answers */
+    .bottom-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .answers-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      max-width: 880px;
+      width: 100%;
+    }
+
+    .answer-btn {
+      background: var(--bg-glass-strong);
+      backdrop-filter: blur(12px);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      padding: 11px 12px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      transition: all 0.18s ease;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .answer-btn:hover:not(:disabled) {
+      transform: translateY(-3px);
+      border-color: var(--diamond);
+      background: rgba(20, 34, 58, 0.94);
+    }
+
+    .answer-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .answer-btn:disabled {
+      cursor: default;
+    }
+
+    .answer-btn.correct {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.28);
+      box-shadow: 0 0 22px rgba(52, 211, 153, 0.5);
+    }
+
+    .answer-btn.wrong {
+      border-color: var(--danger);
+      background: rgba(244, 63, 94, 0.28);
+      opacity: 0.78;
+    }
+
+    .ans-key {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+
+    .ans-content {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .ans-word {
+      font-size: 1rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ans-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .ans-color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.6);
+      flex-shrink: 0;
+    }
+
+    .hint-line {
+      font-size: 0.76rem;
+      color: rgba(248, 250, 252, 0.7);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    }
+
+    /* Feedback Toast */
+    .feedback-banner {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.85);
+      z-index: 30;
+      padding: 14px 26px;
+      border-radius: 18px;
+      font-weight: 900;
+      font-size: 1.12rem;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(10px);
+    }
+
+    .feedback-banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .feedback-banner.ok {
+      background: rgba(6, 78, 59, 0.92);
+      border: 2px solid var(--emerald);
+      color: #d1fae5;
+    }
+
+    .feedback-banner.err {
+      background: rgba(76, 5, 25, 0.92);
+      border: 2px solid var(--danger);
+      color: #ffe4e6;
+    }
+
+    .feedback-banner.shield {
+      background: rgba(12, 74, 110, 0.94);
+      border: 2px solid var(--diamond);
+      color: #e0f2fe;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 8, 18, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: linear-gradient(160deg, rgba(19, 28, 49, 0.97), rgba(10, 15, 28, 0.98));
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 24px;
+      padding: 26px;
+      max-width: 620px;
+      width: 100%;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      text-align: center;
+      animation: popIn 0.28s ease;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-title {
+      font-size: 1.75rem;
+      font-weight: 900;
+      margin-bottom: 8px;
+      background: linear-gradient(90deg, #fff, var(--gold), var(--diamond));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .modal-sub {
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 28px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.45);
+      transition: all 0.18s ease;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    .secondary-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 12px 22px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .secondary-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    /* Map Grid inside Modal */
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      text-align: left;
+      margin: 14px 0;
+    }
+
+    .map-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .map-item.current {
+      border-color: var(--diamond);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .map-item.done {
+      border-color: var(--emerald);
+      background: rgba(52, 211, 153, 0.12);
+    }
+
+    .map-item-left {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .map-lvl {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .map-biome {
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .map-reward {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(255, 209, 102, 0.16);
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .feature-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      text-align: left;
+      margin: 14px 0 20px;
+    }
+
+    .feature-box {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      line-height: 1.4;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .summary-box {
+      background: rgba(255,255,255,0.07);
+      border-radius: 14px;
+      padding: 12px 8px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .summary-val {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--gold);
+    }
+
+    .summary-lbl {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 780px) {
+      #hud { padding: 8px 10px; }
+      .progress-strip { flex-direction: column; align-items: stretch; gap: 6px; padding: 7px 10px; }
+      .stage-label { flex-direction: row; justify-content: space-between; align-items: center; }
+      .stage-node .milestone-tip { display: none; }
+      .answers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .question-card { padding: 9px 12px; }
+      .clue-box { width: 50px; height: 50px; font-size: 1.8rem; }
+      .q-prompt { font-size: 0.98rem; }
+      .feature-list, .map-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Main HUD -->
+  <div id="hud">
+    <div>
+      <div class="top-bar">
+        <div class="stats-group pointer-auto">
+          <div class="stat-pill" title="Mạng sống">
+            <div class="hearts-wrap" id="hearts-display">❤️❤️❤️</div>
+          </div>
+          <div class="stat-pill" id="diamond-pill">
+            <span>💎</span>
+            <span id="diamond-count">0</span>
+          </div>
+          <div class="stat-pill" id="score-pill">
+            <span>⭐</span>
+            <span id="score-count">0</span>
+          </div>
+          <div class="item-badge" id="key-badge" title="Chìa khóa vàng (Màn 6)">🔑 Khóa Vàng</div>
+          <div class="item-badge shield" id="shield-badge" title="Khiên bảo vệ chặn 1 lần mất tim (Màn 8)">🛡️ Khiên</div>
+        </div>
+
+        <div class="controls-group pointer-auto">
+          <button class="icon-btn" id="map-btn">🗺️ Bản đồ</button>
+          <button class="icon-btn" id="sound-btn">🔊 Âm thanh</button>
+        </div>
+      </div>
+
+      <div class="progress-strip pointer-auto" style="margin-top: 8px;">
+        <div class="stage-label">
+          <span class="stage-title" id="stage-counter">MÀN 1 / 10</span>
+          <span class="biome-name" id="biome-name">Hang Đá Xanh</span>
+        </div>
+        <div class="nodes-track" id="nodes-track">
+          <div class="nodes-line-bg"></div>
+          <div class="nodes-line-fill" id="nodes-line-fill"></div>
+          <!-- Nodes generated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <div class="center-upper">
+      <div class="boss-bar" id="boss-bar">
+        <span class="boss-name">🗿 BOSS GOLEM PHA LÊ</span>
+        <div class="boss-pips">
+          <span style="font-size:0.78rem;font-weight:700;color:#fecdd3;">Đòn liên tiếp:</span>
+          <div class="boss-pip" id="pip-0"></div>
+          <div class="boss-pip" id="pip-1"></div>
+          <div class="boss-pip" id="pip-2"></div>
+        </div>
+      </div>
+
+      <div class="question-card pointer-auto" id="question-card">
+        <div class="question-main">
+          <div class="clue-box" id="clue-box">💎</div>
+          <div class="question-text-wrap">
+            <span class="q-category" id="q-category">TỪ VỰNG KHO BÁU</span>
+            <div class="q-prompt" id="q-prompt">Sẵn sàng khám phá hầm mỏ?</div>
+            <div class="q-ipa" id="q-ipa"></div>
+          </div>
+        </div>
+        <button class="speak-btn" id="speak-btn" title="Nghe phát âm tiếng Anh (Phím R)">🔊</button>
+      </div>
+    </div>
+
+    <div class="bottom-area">
+      <div class="answers-grid pointer-auto" id="answers-grid">
+        <!-- 4 buttons generated dynamically -->
+      </div>
+      <div class="hint-line">💡 Nhấn phím <b>1-4</b> / <b>A-D</b> hoặc click trực tiếp khối quặng 3D để vung cuốc!</div>
+    </div>
+  </div>
+
+  <!-- Feedback Toast -->
+  <div class="feedback-banner" id="feedback-banner"></div>
+
+  <!-- Start Modal -->
+  <div class="modal-backdrop open" id="start-modal">
+    <div class="modal-card">
+      <div style="font-size: 3rem; margin-bottom: 4px;">⛏️💎🗿</div>
+      <h1 class="modal-title">DIAMOND MINING 3D</h1>
+      <p class="modal-sub">
+        Hành trình chinh phục 10 tầng hầm mỏ 3D kỳ bí, giải đố từ vựng tiếng Anh qua Emoji &amp; phiên âm IPA, thu thập kim cương và đánh bại <b>Golem Pha Lê</b>!
+      </p>
+      <div class="feature-list">
+        <div class="feature-box"><b>⛏️ 9 Màn Đào Quặng:</b> Chọn đúng khối đá quặng (A, B, C, D) để đập vỡ &amp; nhận +10 💎, +20 điểm.</div>
+        <div class="feature-box"><b>🎁 Quà Theo Chặng:</b> Màn 2 (+50 ⭐), Màn 4 (+30 💎), Màn 6 (🔑), Màn 8 (🛡️ Khiên).</div>
+        <div class="feature-box"><b>🗿 Boss Màn 10:</b> Trả lời đúng <b>3 câu liên tiếp</b> để đánh bại Golem &amp; mở Rương Kho Báu!</div>
+        <div class="feature-box"><b>🔊 Phát Âm Chuẩn:</b> Nhấn loa hoặc phím <b>R</b> để nghe tiếng Anh mọi lúc.</div>
+      </div>
+      <button class="primary-btn" id="start-game-btn">🚀 BẮT ĐẦU THÁM HIỂM</button>
+    </div>
+  </div>
+
+  <!-- Map Modal -->
+  <div class="modal-backdrop" id="map-modal">
+    <div class="modal-card">
+      <h2 class="modal-title">🗺️ BẢN ĐỒ 10 MÀN HẦM MỎ</h2>
+      <p class="modal-sub" style="margin-bottom: 10px;">Vượt qua các chặng để mở khóa vật phẩm hỗ trợ và đối đầu Boss Golem!</p>
+      <div class="map-grid" id="map-grid"></div>
+      <button class="primary-btn" id="close-map-btn">Đóng bản đồ</button>
+    </div>
+  </div>
+
+  <!-- Milestone Modal -->
+  <div class="modal-backdrop" id="milestone-modal">
+    <div class="modal-card">
+      <div style="font-size: 3.4rem; margin-bottom: 6px;" id="ms-icon">🎁</div>
+      <h2 class="modal-title" id="ms-title">PHẦN THƯỞNG CHẶNG!</h2>
+      <p class="modal-sub" id="ms-desc">Bạn đã vượt qua chặng thử thách!</p>
+      <button class="primary-btn" id="ms-continue-btn">Tiếp tục hành trình ➡️</button>
+    </div>
+  </div>
+
+  <!-- End / Game Over / Victory Modal -->
+  <div class="modal-backdrop" id="end-modal">
+    <div class="modal-card">
+      <div style="font-size: 3.6rem; margin-bottom: 6px;" id="end-icon">🏆</div>
+      <h2 class="modal-title" id="end-title">CHIẾN THẮNG HUYỀN THOẠI!</h2>
+      <p class="modal-sub" id="end-desc"></p>
+      <div class="summary-stats">
+        <div class="summary-box">
+          <div class="summary-val" id="sum-diamonds">0</div>
+          <div class="summary-lbl">💎 Kim cương</div>
+        </div>
+        <div class="summary-box">
+          <div class="summary-val" id="sum-score">0</div>
+          <div class="summary-lbl">⭐ Tổng điểm</div>
+        </div>
+        <div class="summary-box">
+          <div class="summary-val" id="sum-stage">1/10</div>
+          <div class="summary-lbl">⛏️ Màn đạt được</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="primary-btn" id="retry-level-btn" style="display:none;">🔄 Thử lại màn này</button>
+        <button class="secondary-btn" id="restart-btn">🏠 Chơi lại từ Màn 1</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // ==========================================
+    // 1. SOUND ENGINE (Web Audio API + Speech)
+    // ==========================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        if (!this.enabled && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+        return this.enabled;
+      }
+
+      playTone(freq, type, duration, gainVal = 0.15, slideTo = null, delay = 0) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+        }
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(gainVal, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      playNoise(duration = 0.18, filterFreq = 900, gainVal = 0.18, delay = 0) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.45));
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(filterFreq, now);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+
+      playPickaxeHit() {
+        this.init();
+        // Metallic clang + rock crunch
+        this.playTone(980, 'triangle', 0.14, 0.2, 320);
+        this.playTone(1650, 'sine', 0.09, 0.12, 700);
+        this.playNoise(0.22, 750, 0.24, 0.01);
+        this.playTone(130, 'sine', 0.16, 0.22, 45);
+      }
+
+      playDiamondCollect() {
+        this.init();
+        const notes = [1046.5, 1318.5, 1567.98, 2093.0];
+        notes.forEach((n, idx) => {
+          this.playTone(n, 'sine', 0.24, 0.12, null, idx * 0.065);
+          this.playTone(n * 1.5, 'triangle', 0.14, 0.04, null, idx * 0.065);
+        });
+      }
+
+      playWrong() {
+        this.init();
+        this.playTone(220, 'sawtooth', 0.18, 0.13, 150);
+        this.playTone(165, 'sawtooth', 0.28, 0.14, 110, 0.14);
+        this.playNoise(0.16, 300, 0.15, 0.04);
+      }
+
+      playShieldBlock() {
+        this.init();
+        this.playTone(520, 'triangle', 0.35, 0.2, 780);
+        this.playTone(1040, 'sine', 0.4, 0.14, 620, 0.03);
+      }
+
+      playMilestone() {
+        this.init();
+        const chord = [523.25, 659.25, 783.99, 1046.5];
+        chord.forEach((f, i) => {
+          this.playTone(f, 'triangle', 0.32, 0.13, null, i * 0.08);
+        });
+      }
+
+      playBossHit() {
+        this.init();
+        this.playTone(150, 'sawtooth', 0.3, 0.24, 42);
+        this.playNoise(0.32, 520, 0.28, 0.02);
+        this.playTone(880, 'triangle', 0.18, 0.15, 440, 0.04);
+      }
+
+      playVictory() {
+        this.init();
+        const melody = [
+          { f: 523.25, d: 0.16, t: 0 },
+          { f: 659.25, d: 0.16, t: 0.12 },
+          { f: 783.99, d: 0.16, t: 0.24 },
+          { f: 1046.5, d: 0.45, t: 0.36 },
+          { f: 783.99, d: 0.15, t: 0.56 },
+          { f: 1046.5, d: 0.65, t: 0.72 }
+        ];
+        melody.forEach(m => {
+          this.playTone(m.f, 'triangle', m.d, 0.16, null, m.t);
+          this.playTone(m.f * 0.5, 'sine', m.d, 0.1, null, m.t);
+        });
+      }
+
+      speak(text) {
+        if (!this.enabled || !('speechSynthesis' in window) || !text) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'en-US';
+          utter.rate = 0.92;
+          utter.pitch = 1.02;
+          const voices = window.speechSynthesis.getVoices();
+          const enVoice = voices.find(v => v.lang && v.lang.startsWith('en'));
+          if (enVoice) utter.voice = enVoice;
+          window.speechSynthesis.speak(utter);
+        } catch (_) {}
+      }
+    }
+
+    // ==========================================
+    // 2. GAME DATA: BIOMES, MILESTONES & 48 QUESTIONS
+    // ==========================================
+    const BIOMES = [
+      { stage: 1, name: 'Hang Đá Xanh', fog: 0x091e24, rock: 0x264b52, crystal: 0x00f5a0, accent: 0x00d9f5, particle: 0x5eead4, reward: null },
+      { stage: 2, name: 'Hang Đá Xanh', fog: 0x0b2229, rock: 0x295259, crystal: 0x34d399, accent: 0x22d3ee, particle: 0x6ee7b7, reward: { type: 'score', amount: 50, icon: '⭐', label: '+50 điểm', desc: 'Phần thưởng Chặng 1: Bạn nhận thêm +50 điểm thưởng!' } },
+      { stage: 3, name: 'Mỏ Vàng', fog: 0x211708, rock: 0x543d22, crystal: 0xffd166, accent: 0xf59e0b, particle: 0xfde047, reward: null },
+      { stage: 4, name: 'Mỏ Vàng', fog: 0x261a08, rock: 0x5c4223, crystal: 0xfbbf24, accent: 0xf97316, particle: 0xfef08a, reward: { type: 'diamond', amount: 30, icon: '💎', label: '+30 💎', desc: 'Phần thưởng Chặng 2: Túi của bạn được cộng thêm +30 Kim cương!' } },
+      { stage: 5, name: 'Hang Băng', fog: 0x091b33, rock: 0x3a648c, crystal: 0x7dd3fc, accent: 0xe0f2fe, particle: 0xe0f2fe, reward: null },
+      { stage: 6, name: 'Hang Băng', fog: 0x0b203d, rock: 0x42709c, crystal: 0x38bdf8, accent: 0xbae6fd, particle: 0xffffff, reward: { type: 'key', amount: 1, icon: '🔑', label: 'Khóa Vàng', desc: 'Phần thưởng Chặng 3: Nhận Chìa Khóa Vàng! Dùng để mở thêm kho báu ở Màn 10!' } },
+      { stage: 7, name: 'Núi Lửa', fog: 0x240909, rock: 0x3b2121, crystal: 0xff4d4d, accent: 0xff8c00, particle: 0xfb923c, reward: null },
+      { stage: 8, name: 'Núi Lửa', fog: 0x2b0a0a, rock: 0x422222, crystal: 0xf97316, accent: 0xef4444, particle: 0xfca5a5, reward: { type: 'shield', amount: 1, icon: '🛡️', label: 'Khiên Bảo Vệ', desc: 'Phần thưởng Chặng 4: Nhận Khiên Bảo Vệ! Chặn 1 lần mất tim khi trả lời sai.' } },
+      { stage: 9, name: 'Đền Cổ', fog: 0x180c2e, rock: 0x433261, crystal: 0xc084fc, accent: 0xe879f9, particle: 0xd8b4fe, reward: null },
+      { stage: 10, name: 'Kho Báu Huyền Thoại', fog: 0x140d21, rock: 0x33294a, crystal: 0x38bdf8, accent: 0xffd166, particle: 0xfde047, reward: { type: 'chest', amount: 100, icon: '🏆', label: 'Rương Lớn', desc: 'Rương Kho Báu Huyền Thoại!' } }
+    ];
+
+    const COLOR_HEX = {
+      Blue: '#3b82f6',
+      Red: '#ef4444',
+      Green: '#22c55e',
+      Yellow: '#eab308',
+      Purple: '#a855f7',
+      Orange: '#f97316',
+      Pink: '#ec4899',
+      White: '#f8fafc',
+      Gold: '#fbbf24',
+      Black: '#1e293b',
+      Cyan: '#06b6d4',
+      Brown: '#92400e'
+    };
+
+    // 48 diverse English questions (Color Gems + Emoji/IPA Vocabulary)
+    const QUESTION_BANK = [
+      // --- Color Gem Questions (10) ---
+      { type: 'color', category: 'MÀU SẮC PHA LÊ', prompt: 'What color is this crystal?', clueColor: '#3b82f6', ipa: '/bluː/', options: ['Blue', 'Red', 'Green', 'Yellow'], answer: 0, speak: 'What color is this crystal? Blue', tier: 1 },
+      { type: 'color', category: 'MÀU SẮC PHA LÊ', prompt: 'What color is the ruby gem?', clueColor: '#ef4444', ipa: '/red/', options: ['Purple', 'Red', 'Orange', 'White'], answer: 1, speak: 'What color is the ruby gem?', tier: 1 },
+      { type: 'color', category: 'MÀU SẮC PHA LÊ', prompt: 'What color is the emerald?', clueColor: '#22c55e', ipa: '/ɡriːn/', options: ['Yellow', 'Blue', 'Green', 'Pink'], answer: 2, speak: 'What color is the emerald?', tier: 1 },
+      { type: 'color', category: 'MÀU SẮC PHA LÊ', prompt: 'What color is a banana? 🍌', clueColor: '#eab308', ipa: '/ˈjeloʊ/', options: ['Black', 'Green', 'Red', 'Yellow'], answer: 3, speak: 'What color is a banana?', tier: 1 },
+      { type: 'color', category: 'MÀU SẮC PHA LÊ', prompt: 'What color is the amethyst?', clueColor: '#a855f7', ipa: '/ˈpɜːrpl/', options: ['Purple', 'Orange', 'Blue', 'Gold'], answer: 0, speak: 'What color is the amethyst?', tier: 2 },
+      { type: 'color', category: 'MÀU SẮC PHA LÊ', prompt: 'What color is lava magma?', clueColor: '#f97316', ipa: '/ˈɔːrɪndʒ/', options: ['Pink', 'Orange', 'White', 'Green'], answer: 1, speak: 'What color is lava magma?', tier: 2 },
+      { type: 'color', category: 'MÀU SẮC PHA LÊ', prompt: 'What color is this rose quartz?', clueColor: '#ec4899', ipa: '/pɪŋk/', options: ['Brown', 'Cyan', 'Pink', 'Black'], answer: 2, speak: 'What color is this rose quartz?', tier: 2 },
+      { type: 'color', category: 'MÀU SẮC PHA LÊ', prompt: 'What color is snow & ice? ❄️', clueColor: '#f8fafc', ipa: '/waɪt/', options: ['Black', 'Purple', 'Gold', 'White'], answer: 3, speak: 'What color is snow and ice?', tier: 1 },
+      { type: 'color', category: 'MÀU SẮC PHA LÊ', prompt: 'What color is the treasure coin?', clueColor: '#fbbf24', ipa: '/ɡoʊld/', options: ['Gold', 'Blue', 'Red', 'Brown'], answer: 0, speak: 'What color is the treasure coin?', tier: 1 },
+      { type: 'color', category: 'MÀU SẮC PHA LÊ', prompt: 'What color is the dark obsidian?', clueColor: '#1e293b', ipa: '/blæk/', options: ['White', 'Black', 'Pink', 'Cyan'], answer: 1, speak: 'What color is the dark obsidian?', tier: 2 },
+
+      // --- Mining & Adventure Emoji + IPA (14) ---
+      { type: 'vocab', category: 'TỪ VỰNG HẦM MỎ', prompt: 'Choose the English word:', clueEmoji: '💎', ipa: '/ˈdaɪəmənd/', options: ['Diamond', 'Lantern', 'Pebble', 'Silver'], answer: 0, speak: 'Diamond', tier: 1 },
+      { type: 'vocab', category: 'TỪ VỰNG HẦM MỎ', prompt: 'Which tool breaks rocks?', clueEmoji: '⛏️', ipa: '/ˈpɪkæks/', options: ['Hammer', 'Pickaxe', 'Shovel', 'Compass'], answer: 1, speak: 'Pickaxe', tier: 1 },
+      { type: 'vocab', category: 'TỪ VỰNG HẦM MỎ', prompt: 'What is this golden item?', clueEmoji: '🔑', ipa: '/kiː/', options: ['Lock', 'Ring', 'Key', 'Coin'], answer: 2, speak: 'Key', tier: 1 },
+      { type: 'vocab', category: 'TỪ VỰNG HẦM MỎ', prompt: 'What protects the explorer?', clueEmoji: '🛡️', ipa: '/ʃiːld/', options: ['Sword', 'Helmet', 'Armor', 'Shield'], answer: 3, speak: 'Shield', tier: 2 },
+      { type: 'vocab', category: 'TỪ VỰNG HẦM MỎ', prompt: 'What gives light in the cave?', clueEmoji: '🔦', ipa: '/ˈflæʃlaɪt/', options: ['Flashlight', 'Candle', 'Mirror', 'Battery'], answer: 0, speak: 'Flashlight', tier: 2 },
+      { type: 'vocab', category: 'TỪ VỰNG HẦM MỎ', prompt: 'Choose the matching word:', clueEmoji: '👑', ipa: '/kraʊn/', options: ['Hat', 'Crown', 'Ring', 'Throne'], answer: 1, speak: 'Crown', tier: 1 },
+      { type: 'vocab', category: 'TỪ VỰNG HẦM MỎ', prompt: 'What helps you find the way?', clueEmoji: '🧭', ipa: '/ˈkʌmpəs/', options: ['Clock', 'Magnet', 'Compass', 'Ticket'], answer: 2, speak: 'Compass', tier: 2 },
+      { type: 'vocab', category: 'TỪ VỰNG HẦM MỎ', prompt: 'Choose the matching word:', clueEmoji: '🗺️', ipa: '/mæp/', options: ['Book', 'Letter', 'Poster', 'Map'], answer: 3, speak: 'Map', tier: 1 },
+      { type: 'vocab', category: 'TỪ VỰNG HẦM MỎ', prompt: 'Choose the matching word:', clueEmoji: '🪙', ipa: '/kɔɪn/', options: ['Coin', 'Pearl', 'Brick', 'Medal'], answer: 0, speak: 'Coin', tier: 1 },
+      { type: 'vocab', category: 'TỪ VỰNG HẦM MỎ', prompt: 'Choose the matching word:', clueEmoji: '🪨', ipa: '/rɒk/', options: ['Sand', 'Rock', 'Wood', 'Glass'], answer: 1, speak: 'Rock', tier: 1 },
+      { type: 'vocab', category: 'TỪ VỰNG HẦM MỎ', prompt: 'Choose the matching word:', clueEmoji: '🔨', ipa: '/ˈhæmər/', options: ['Axe', 'Saw', 'Hammer', 'Drill'], answer: 2, speak: 'Hammer', tier: 2 },
+      { type: 'vocab', category: 'TỪ VỰNG HẦM MỎ', prompt: 'Choose the matching word:', clueEmoji: '🏆', ipa: '/ˈtroʊfi/', options: ['Cup', 'Bell', 'Lamp', 'Trophy'], answer: 3, speak: 'Trophy', tier: 2 },
+      { type: 'vocab', category: 'TỪ VỰNG HẦM MỎ', prompt: 'Choose the matching word:', clueEmoji: '⚔️', ipa: '/sɔːrd/', options: ['Sword', 'Arrow', 'Spear', 'Knife'], answer: 0, speak: 'Sword', tier: 2 },
+      { type: 'vocab', category: 'TỪ VỰNG HẦM MỎ', prompt: 'Choose the matching word:', clueEmoji: '🔮', ipa: '/ˈkrɪstl/', options: ['Bubble', 'Crystal', 'Marble', 'Planet'], answer: 1, speak: 'Crystal', tier: 2 },
+
+      // --- Nature & Biomes Emoji + IPA (14) ---
+      { type: 'vocab', category: 'THIÊN NHIÊN & ĐỊA HÌNH', prompt: 'Choose the English word:', clueEmoji: '🌋', ipa: '/vɒlˈkeɪnoʊ/', options: ['Volcano', 'Glacier', 'Desert', 'Canyon'], answer: 0, speak: 'Volcano', tier: 2 },
+      { type: 'vocab', category: 'THIÊN NHIÊN & ĐỊA HÌNH', prompt: 'Choose the English word:', clueEmoji: '⛰️', ipa: '/ˈmaʊntɪn/', options: ['Valley', 'Mountain', 'Island', 'River'], answer: 1, speak: 'Mountain', tier: 1 },
+      { type: 'vocab', category: 'THIÊN NHIÊN & ĐỊA HÌNH', prompt: 'Choose the English word:', clueEmoji: '❄️', ipa: '/ˈsnoʊfleɪk/', options: ['Raindrop', 'Cloud', 'Snowflake', 'Thunder'], answer: 2, speak: 'Snowflake', tier: 2 },
+      { type: 'vocab', category: 'THIÊN NHIÊN & ĐỊA HÌNH', prompt: 'Choose the English word:', clueEmoji: '🔥', ipa: '/ˈfaɪər/', options: ['Smoke', 'Wind', 'Steam', 'Fire'], answer: 3, speak: 'Fire', tier: 1 },
+      { type: 'vocab', category: 'THIÊN NHIÊN & ĐỊA HÌNH', prompt: 'Choose the English word:', clueEmoji: '⚡', ipa: '/ˈlaɪtnɪŋ/', options: ['Lightning', 'Sunlight', 'Breeze', 'Storm'], answer: 0, speak: 'Lightning', tier: 2 },
+      { type: 'vocab', category: 'THIÊN NHIÊN & ĐỊA HÌNH', prompt: 'Choose the English word:', clueEmoji: '🌈', ipa: '/ˈreɪnboʊ/', options: ['Horizon', 'Rainbow', 'Waterfall', 'Sunset'], answer: 1, speak: 'Rainbow', tier: 1 },
+      { type: 'vocab', category: 'THIÊN NHIÊN & ĐỊA HÌNH', prompt: 'Choose the English word:', clueEmoji: '🌊', ipa: '/ˈoʊʃn/', options: ['Lake', 'Pond', 'Ocean', 'Stream'], answer: 2, speak: 'Ocean', tier: 1 },
+      { type: 'vocab', category: 'THIÊN NHIÊN & ĐỊA HÌNH', prompt: 'Choose the English word:', clueEmoji: '🌙', ipa: '/muːn/', options: ['Earth', 'Comet', 'Star', 'Moon'], answer: 3, speak: 'Moon', tier: 1 },
+      { type: 'vocab', category: 'THIÊN NHIÊN & ĐỊA HÌNH', prompt: 'Choose the English word:', clueEmoji: '⭐', ipa: '/stɑːr/', options: ['Star', 'Sun', 'Sky', 'Meteor'], answer: 0, speak: 'Star', tier: 1 },
+      { type: 'vocab', category: 'THIÊN NHIÊN & ĐỊA HÌNH', prompt: 'Choose the English word:', clueEmoji: '🌳', ipa: '/triː/', options: ['Flower', 'Tree', 'Grass', 'Leaf'], answer: 1, speak: 'Tree', tier: 1 },
+      { type: 'vocab', category: 'THIÊN NHIÊN & ĐỊA HÌNH', prompt: 'Choose the English word:', clueEmoji: '💧', ipa: '/ˈwɔːtər/', options: ['Juice', 'Oil', 'Water', 'Milk'], answer: 2, speak: 'Water', tier: 1 },
+      { type: 'vocab', category: 'THIÊN NHIÊN & ĐỊA HÌNH', prompt: 'Choose the English word:', clueEmoji: '🏰', ipa: '/ˈkæsl/', options: ['Tower', 'Bridge', 'Village', 'Castle'], answer: 3, speak: 'Castle', tier: 2 },
+      { type: 'vocab', category: 'THIÊN NHIÊN & ĐỊA HÌNH', prompt: 'Choose the English word:', clueEmoji: '🚀', ipa: '/ˈrɒkɪt/', options: ['Rocket', 'Airplane', 'Train', 'Submarine'], answer: 0, speak: 'Rocket', tier: 2 },
+      { type: 'vocab', category: 'THIÊN NHIÊN & ĐỊA HÌNH', prompt: 'Choose the English word:', clueEmoji: '⏳', ipa: '/ˈaʊərɡlæs/', options: ['Calendar', 'Hourglass', 'Watch', 'Timer'], answer: 1, speak: 'Hourglass', tier: 3 },
+
+      // --- Animals & Creatures Emoji + IPA (10) ---
+      { type: 'vocab', category: 'SINH VẬT KỲ THÚ', prompt: 'Choose the English word:', clueEmoji: '🦁', ipa: '/ˈlaɪən/', options: ['Tiger', 'Lion', 'Leopard', 'Cheetah'], answer: 1, speak: 'Lion', tier: 1 },
+      { type: 'vocab', category: 'SINH VẬT KỲ THÚ', prompt: 'Choose the English word:', clueEmoji: '🐉', ipa: '/ˈdræɡən/', options: ['Dragon', 'Lizard', 'Snake', 'Dinosaur'], answer: 0, speak: 'Dragon', tier: 2 },
+      { type: 'vocab', category: 'SINH VẬT KỲ THÚ', prompt: 'Choose the English word:', clueEmoji: '🦅', ipa: '/ˈiːɡl/', options: ['Parrot', 'Pigeon', 'Eagle', 'Swan'], answer: 2, speak: 'Eagle', tier: 2 },
+      { type: 'vocab', category: 'SINH VẬT KỲ THÚ', prompt: 'Choose the English word:', clueEmoji: '🐺', ipa: '/wʊlf/', options: ['Bear', 'Deer', 'Rabbit', 'Wolf'], answer: 3, speak: 'Wolf', tier: 2 },
+      { type: 'vocab', category: 'SINH VẬT KỲ THÚ', prompt: 'Choose the English word:', clueEmoji: '🦉', ipa: '/aʊl/', options: ['Owl', 'Crow', 'Duck', 'Penguin'], answer: 0, speak: 'Owl', tier: 2 },
+      { type: 'vocab', category: 'SINH VẬT KỲ THÚ', prompt: 'Choose the English word:', clueEmoji: '🦇', ipa: '/bæt/', options: ['Bee', 'Bat', 'Mouse', 'Spider'], answer: 1, speak: 'Bat', tier: 2 },
+      { type: 'vocab', category: 'SINH VẬT KỲ THÚ', prompt: 'Choose the English word:', clueEmoji: '🦊', ipa: '/fɒks/', options: ['Cat', 'Dog', 'Fox', 'Squirrel'], answer: 2, speak: 'Fox', tier: 1 },
+      { type: 'vocab', category: 'SINH VẬT KỲ THÚ', prompt: 'Choose the English word:', clueEmoji: '🐳', ipa: '/weɪl/', options: ['Shark', 'Dolphin', 'Octopus', 'Whale'], answer: 3, speak: 'Whale', tier: 2 },
+      { type: 'vocab', category: 'SINH VẬT KỲ THÚ', prompt: 'Choose the English word:', clueEmoji: '🔭', ipa: '/ˈtelɪskoʊp/', options: ['Telescope', 'Microscope', 'Camera', 'Glasses'], answer: 0, speak: 'Telescope', tier: 3 },
+      { type: 'vocab', category: 'SINH VẬT KỲ THÚ', prompt: 'Choose the English word:', clueEmoji: '🏮', ipa: '/ˈlæntərn/', options: ['Curtain', 'Lantern', 'Balloon', 'Umbrella'], answer: 1, speak: 'Lantern', tier: 2 }
+    ];
+
+    // ==========================================
+    // 3. THREE.JS 3D SCENE ENGINE
+    // ==========================================
+    class Game3D {
+      constructor(container, onOreClick) {
+        this.container = container;
+        this.onOreClick = onOreClick;
+        this.clock = new THREE.Clock();
+        this.raycaster = new THREE.Raycaster();
+        this.pointer = new THREE.Vector2(-99, -99);
+
+        this.oreGroups = [];
+        this.oreInteractables = [];
+        this.hoveredIndex = -1;
+        this.particles = [];
+        this.burstDiamonds = [];
+        this.ambientParticles = null;
+        this.lanterns = [];
+        this.crystals = [];
+        this.rockMeshes = [];
+
+        this.shakeTime = 0;
+        this.shakeIntensity = 0;
+
+        this.swingAnim = { active: false, t: 0, targetPos: new THREE.Vector3(), onImpact: null, hitFired: false };
+        this.golemAnim = { hitTime: 0, defeated: false, explodeProgress: 0 };
+        this.chestAnim = { open: false, progress: 0 };
+
+        this.initScene();
+        this.buildEnvironment();
+        this.buildExplorer();
+        this.buildMinecart();
+        this.buildOreBlocks();
+        this.buildBossAndChest();
+        this.bindEvents();
+        this.animate();
+      }
+
+      initScene() {
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x091e24);
+        this.scene.fog = new THREE.FogExp2(0x091e24, 0.038);
+
+        this.camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 100);
+        this.updateCameraLayout();
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.15;
+        this.container.appendChild(this.renderer.domElement);
+
+        // Lighting
+        this.hemiLight = new THREE.HemisphereLight(0x8be9fd, 0x1e293b, 0.85);
+        this.scene.add(this.hemiLight);
+
+        this.dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
+        this.dirLight.position.set(5, 11, 8);
+        this.dirLight.castShadow = true;
+        this.dirLight.shadow.mapSize.set(1024, 1024);
+        this.dirLight.shadow.camera.near = 1;
+        this.dirLight.shadow.camera.far = 30;
+        this.dirLight.shadow.camera.left = -9;
+        this.dirLight.shadow.camera.right = 9;
+        this.dirLight.shadow.camera.top = 7;
+        this.dirLight.shadow.camera.bottom = -4;
+        this.scene.add(this.dirLight);
+
+        this.accentLight = new THREE.PointLight(0x00f5a0, 3.2, 18);
+        this.accentLight.position.set(2.2, 3.2, 1.5);
+        this.scene.add(this.accentLight);
+      }
+
+      updateCameraLayout() {
+        const aspect = window.innerWidth / window.innerHeight;
+        if (aspect < 0.85) {
+          this.baseCamPos = new THREE.Vector3(-0.2, 3.8, 13.6);
+          this.camera.fov = 55;
+        } else if (aspect < 1.2) {
+          this.baseCamPos = new THREE.Vector3(-0.1, 3.4, 11.6);
+          this.camera.fov = 51;
+        } else {
+          this.baseCamPos = new THREE.Vector3(0.0, 3.1, 9.6);
+          this.camera.fov = 47;
+        }
+        this.camera.aspect = aspect;
+        this.camera.updateProjectionMatrix();
+        this.camera.position.copy(this.baseCamPos);
+        this.camera.lookAt(0.2, 1.25, 0);
+      }
+
+      buildEnvironment() {
+        // Cave Floor
+        const floorGeo = new THREE.CylinderGeometry(16, 16, 1, 32);
+        this.floorMat = new THREE.MeshStandardMaterial({ color: 0x264b52, roughness: 0.92, metalness: 0.08 });
+        const floor = new THREE.Mesh(floorGeo, this.floorMat);
+        floor.position.set(0, -0.5, -1);
+        floor.receiveShadow = true;
+        this.scene.add(floor);
+        this.rockMeshes.push(floor);
+
+        // Cave Back Wall & Pillars
+        const pillarGeo = new THREE.DodecahedronGeometry(1.5, 0);
+        this.caveRockMat = new THREE.MeshStandardMaterial({ color: 0x204046, roughness: 0.9, flatShading: true });
+        const pillarPositions = [
+          [-7.5, 2.2, -5.5, 1.6], [-5.2, 3.5, -6.5, 1.9], [-2.0, 4.2, -7.2, 2.1],
+          [1.8, 4.3, -7.4, 2.2], [5.4, 3.7, -6.8, 1.9], [7.8, 2.4, -5.2, 1.7],
+          [-7.8, 1.1, -1.8, 1.2], [7.6, 1.2, -1.5, 1.3],
+          [-5.5, 6.2, -3.5, 1.4], [0.5, 6.6, -4.0, 1.6], [5.8, 6.0, -3.4, 1.4]
+        ];
+        pillarPositions.forEach(([x, y, z, s], idx) => {
+          const m = new THREE.Mesh(pillarGeo, this.caveRockMat);
+          m.position.set(x, y, z);
+          m.scale.set(s, s * (1.2 + (idx % 3) * 0.25), s);
+          m.rotation.set(idx * 0.6, idx * 0.9, 0);
+          m.castShadow = true;
+          m.receiveShadow = true;
+          this.scene.add(m);
+          this.rockMeshes.push(m);
+        });
+
+        // Wooden Mine Beams
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.85 });
+        const beamPositions = [-5.8, -1.2, 4.2];
+        beamPositions.forEach(bx => {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.32, 5.8, 0.32), woodMat);
+          post.position.set(bx, 2.8, -4.6);
+          post.castShadow = true;
+          this.scene.add(post);
+        });
+        const topBeam = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.34, 0.36), woodMat);
+        topBeam.position.set(-0.8, 5.5, -4.6);
+        this.scene.add(topBeam);
+
+        // Hanging Lanterns
+        const lanternXs = [-4.6, -1.2, 3.6];
+        lanternXs.forEach((lx, i) => {
+          const pivot = new THREE.Group();
+          pivot.position.set(lx, 5.35, -4.4 + (i === 1 ? 0.5 : 0));
+
+          const chain = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.03, 0.03, 1.1, 6),
+            new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8 })
+          );
+          chain.position.y = -0.55;
+          pivot.add(chain);
+
+          const cap = new THREE.Mesh(
+            new THREE.ConeGeometry(0.28, 0.2, 6),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7 })
+          );
+          cap.position.y = -1.1;
+          pivot.add(cap);
+
+          const glowCore = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.16, 0.14, 0.34, 6),
+            new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffaa00, emissiveIntensity: 2.2 })
+          );
+          glowCore.position.y = -1.32;
+          pivot.add(glowCore);
+
+          const pLight = new THREE.PointLight(0xffb703, 1.8, 8);
+          pLight.position.y = -1.35;
+          pivot.add(pLight);
+
+          this.scene.add(pivot);
+          this.lanterns.push({ pivot, phase: i * 1.7 });
+        });
+
+        // Sparkling Biome Crystal Clusters
+        this.crystalMat = new THREE.MeshStandardMaterial({
+          color: 0x00f5a0,
+          emissive: 0x00f5a0,
+          emissiveIntensity: 0.65,
+          roughness: 0.15,
+          metalness: 0.3,
+          flatShading: true
+        });
+        const crystalGeo = new THREE.ConeGeometry(0.28, 1.2, 5);
+        const clusterSpots = [
+          [-6.2, 0.4, -2.5], [-5.6, 0.2, -3.1], [5.8, 0.4, -2.6],
+          [6.3, 0.3, 0.5], [-2.5, 0.2, -5.0], [2.4, 0.3, -5.2], [0.0, 5.2, -5.5]
+        ];
+        clusterSpots.forEach(([cx, cy, cz], i) => {
+          const cluster = new THREE.Group();
+          cluster.position.set(cx, cy, cz);
+          for (let k = 0; k < 3; k++) {
+            const shard = new THREE.Mesh(crystalGeo, this.crystalMat);
+            shard.scale.setScalar(0.65 + k * 0.25);
+            shard.position.set((k - 1) * 0.22, 0.35, (k % 2) * 0.15);
+            shard.rotation.set((k - 1) * 0.35, i + k, (k - 1) * 0.28);
+            cluster.add(shard);
+          }
+          this.scene.add(cluster);
+          this.crystals.push(cluster);
+        });
+
+        // Ambient Floating Particles
+        const pCount = 90;
+        const pGeo = new THREE.BufferGeometry();
+        const pPos = new Float32Array(pCount * 3);
+        for (let i = 0; i < pCount; i++) {
+          pPos[i * 3] = (Math.random() - 0.5) * 14;
+          pPos[i * 3 + 1] = Math.random() * 6;
+          pPos[i * 3 + 2] = (Math.random() - 0.5) * 8 - 1;
+        }
+        pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+        this.ambientParticleMat = new THREE.PointsMaterial({
+          color: 0x5eead4,
+          size: 0.08,
+          transparent: true,
+          opacity: 0.75
+        });
+        this.ambientParticles = new THREE.Points(pGeo, this.ambientParticleMat);
+        this.scene.add(this.ambientParticles);
+      }
+
+      buildMinecart() {
+        // Rails
+        const railMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.3 });
+        [-3.9, -3.3].forEach(rz => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(15, 0.07, 0.08), railMat);
+          rail.position.set(0, 0.04, rz);
+          this.scene.add(rail);
+        });
+        const tieMat = new THREE.MeshStandardMaterial({ color: 0x452a16, roughness: 0.9 });
+        for (let tx = -7; tx <= 7; tx += 0.75) {
+          const tie = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.85), tieMat);
+          tie.position.set(tx, 0.02, -3.6);
+          this.scene.add(tie);
+        }
+
+        // Cart
+        this.cartGroup = new THREE.Group();
+        this.cartGroup.position.set(-2.5, 0.18, -3.6);
+
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.45 });
+        const cartBody = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.62, 0.78), bodyMat);
+        cartBody.position.y = 0.45;
+        cartBody.castShadow = true;
+        this.cartGroup.add(cartBody);
+
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.1, 0.86), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 }));
+        trim.position.y = 0.74;
+        this.cartGroup.add(trim);
+
+        // Gold pile inside cart
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xb45309, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.2, flatShading: true });
+        const nuggetGeo = new THREE.DodecahedronGeometry(0.18, 0);
+        for (let i = 0; i < 9; i++) {
+          const n = new THREE.Mesh(nuggetGeo, goldMat);
+          n.position.set((i % 3 - 1) * 0.34 + (Math.random() - 0.5) * 0.1, 0.8 + (i % 2) * 0.12, (Math.floor(i / 3) - 1) * 0.2);
+          n.scale.setScalar(0.8 + Math.random() * 0.4);
+          this.cartGroup.add(n);
+        }
+
+        // Wheels
+        this.cartWheels = [];
+        const wheelGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.1, 12);
+        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85 });
+        [[-0.44, -0.4], [0.44, -0.4], [-0.44, 0.4], [0.44, 0.4]].forEach(([wx, wz]) => {
+          const w = new THREE.Mesh(wheelGeo, wheelMat);
+          w.rotation.x = Math.PI / 2;
+          w.position.set(wx, 0.1, wz);
+          this.cartGroup.add(w);
+          this.cartWheels.push(w);
+        });
+
+        this.scene.add(this.cartGroup);
+      }
+
+      buildExplorer() {
+        this.explorerBasePos = new THREE.Vector3(-3.8, 0, 0.75);
+        this.explorer = new THREE.Group();
+        this.explorer.position.copy(this.explorerBasePos);
+        this.explorer.rotation.y = 0.55;
+
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xfcd5b5, roughness: 0.65 });
+        const vestMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.55 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.75 });
+        const bootMat = new THREE.MeshStandardMaterial({ color: 0x452a16, roughness: 0.8 });
+        const helmetMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.35, roughness: 0.35 });
+
+        // Legs
+        this.leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.62, 0.26), pantsMat);
+        this.leftLeg.position.set(-0.16, 0.38, 0);
+        this.leftLeg.castShadow = true;
+        this.explorer.add(this.leftLeg);
+
+        this.rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.62, 0.26), pantsMat);
+        this.rightLeg.position.set(0.16, 0.38, 0);
+        this.rightLeg.castShadow = true;
+        this.explorer.add(this.rightLeg);
+
+        const bootGeo = new THREE.BoxGeometry(0.27, 0.18, 0.34);
+        const lb = new THREE.Mesh(bootGeo, bootMat); lb.position.set(0, -0.28, 0.04); this.leftLeg.add(lb);
+        const rb = new THREE.Mesh(bootGeo, bootMat); rb.position.set(0, -0.28, 0.04); this.rightLeg.add(rb);
+
+        // Torso
+        this.torso = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.76, 0.38), vestMat);
+        this.torso.position.y = 1.06;
+        this.torso.castShadow = true;
+        this.explorer.add(this.torso);
+
+        // Backpack
+        const pack = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.55, 0.22), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.8 }));
+        pack.position.set(0, 0.02, -0.28);
+        this.torso.add(pack);
+
+        // Head + Helmet
+        this.headGroup = new THREE.Group();
+        this.headGroup.position.y = 0.64;
+        this.torso.add(this.headGroup);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.46, 0.46), skinMat);
+        head.castShadow = true;
+        this.headGroup.add(head);
+
+        // Eyes
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+        const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.04), eyeMat);
+        eyeL.position.set(-0.11, 0.03, 0.23);
+        const eyeR = eyeL.clone();
+        eyeR.position.x = 0.11;
+        this.headGroup.add(eyeL, eyeR);
+
+        // Miner Helmet
+        const helmet = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.24, 12), helmetMat);
+        helmet.position.y = 0.23;
+        this.headGroup.add(helmet);
+
+        const lamp = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.08, 0.08, 10),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfef08a, emissiveIntensity: 2.5 })
+        );
+        lamp.rotation.x = Math.PI / 2;
+        lamp.position.set(0, 0.24, 0.29);
+        this.headGroup.add(lamp);
+
+        const headLight = new THREE.PointLight(0xfef08a, 1.4, 7);
+        headLight.position.set(0, 0.24, 0.55);
+        this.headGroup.add(headLight);
+
+        // Left Arm
+        this.leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.6, 0.22), skinMat);
+        this.leftArm.position.set(-0.44, 0.12, 0);
+        this.torso.add(this.leftArm);
+
+        // Right Arm + Pickaxe Pivot
+        this.rightArmPivot = new THREE.Group();
+        this.rightArmPivot.position.set(0.42, 0.28, 0);
+        this.torso.add(this.rightArmPivot);
+
+        const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.58, 0.22), skinMat);
+        rightArm.position.set(0, -0.22, 0.1);
+        rightArm.rotation.x = -0.6;
+        this.rightArmPivot.add(rightArm);
+
+        // 3D Pickaxe
+        const pickaxe = new THREE.Group();
+        pickaxe.position.set(0, -0.42, 0.34);
+        pickaxe.rotation.x = 0.55;
+
+        const handle = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.045, 0.05, 1.25, 8),
+          new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 })
+        );
+        handle.rotation.x = Math.PI / 2;
+        handle.position.z = 0.32;
+        pickaxe.add(handle);
+
+        const headMetalMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.2 });
+        const pickBar = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.12, 0.14), headMetalMat);
+        pickBar.position.z = 0.86;
+        pickaxe.add(pickBar);
+
+        const tipL = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.28, 4), headMetalMat);
+        tipL.rotation.z = Math.PI / 2;
+        tipL.position.set(-0.52, 0, 0.86);
+        const tipR = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.28, 4), headMetalMat);
+        tipR.rotation.z = -Math.PI / 2;
+        tipR.position.set(0.52, 0, 0.86);
+        pickaxe.add(tipL, tipR);
+
+        this.rightArmPivot.add(pickaxe);
+        this.scene.add(this.explorer);
+      }
+
+      createBadgeTexture(letter, hexColor = '#38bdf8') {
+        const canvas = document.createElement('canvas');
+        canvas.width = 128;
+        canvas.height = 128;
+        const ctx = canvas.getContext('2d');
+
+        ctx.clearRect(0, 0, 128, 128);
+        ctx.fillStyle = 'rgba(10, 15, 28, 0.88)';
+        ctx.beginPath();
+        ctx.roundRect(14, 14, 100, 100, 26);
+        ctx.fill();
+
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = hexColor;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 64px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(letter, 64, 67);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      buildOreBlocks() {
+        const positions = [
+          new THREE.Vector3(0.45, 2.25, -1.1),
+          new THREE.Vector3(3.15, 2.25, -1.1),
+          new THREE.Vector3(0.45, 0.55, 1.35),
+          new THREE.Vector3(3.15, 0.55, 1.35)
+        ];
+        const letters = ['A', 'B', 'C', 'D'];
+        const oreGeo = new THREE.DodecahedronGeometry(0.74, 0);
+        const veinGeo = new THREE.OctahedronGeometry(0.24, 0);
+
+        positions.forEach((pos, idx) => {
+          const group = new THREE.Group();
+          group.position.copy(pos);
+          group.userData = { index: idx, basePos: pos.clone(), broken: false, disabled: false };
+
+          const rockMat = new THREE.MeshStandardMaterial({
+            color: 0x475569,
+            roughness: 0.88,
+            metalness: 0.12,
+            flatShading: true
+          });
+          const rockMesh = new THREE.Mesh(oreGeo, rockMat);
+          rockMesh.castShadow = true;
+          rockMesh.receiveShadow = true;
+          rockMesh.userData.oreIndex = idx;
+          group.add(rockMesh);
+          this.oreInteractables.push(rockMesh);
+
+          const veinMat = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8,
+            emissive: 0x38bdf8,
+            emissiveIntensity: 0.85,
+            roughness: 0.15,
+            metalness: 0.35,
+            flatShading: true
+          });
+
+          const veins = [];
+          const offsets = [
+            [0.48, 0.35, 0.35], [-0.46, 0.25, 0.42], [0.15, -0.45, 0.52], [-0.25, 0.55, -0.28], [0.42, -0.25, -0.35]
+          ];
+          offsets.forEach(([ox, oy, oz], k) => {
+            const v = new THREE.Mesh(veinGeo, veinMat);
+            v.position.set(ox, oy, oz);
+            v.rotation.set(k, k * 1.2, 0);
+            v.scale.setScalar(0.85 + (k % 2) * 0.35);
+            v.userData.oreIndex = idx;
+            group.add(v);
+            veins.push(v);
+            this.oreInteractables.push(v);
+          });
+
+          // Glowing pedestal ring underneath
+          const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+          const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.72, 24), ringMat);
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.y = -0.82;
+          group.add(ring);
+
+          // Floating A/B/C/D Sign
+          const badgeMat = new THREE.SpriteMaterial({ map: this.createBadgeTexture(letters[idx]), transparent: true });
+          const badge = new THREE.Sprite(badgeMat);
+          badge.position.set(0, 1.15, 0);
+          badge.scale.set(0.68, 0.68, 1);
+          badge.userData.oreIndex = idx;
+          group.add(badge);
+          this.oreInteractables.push(badge);
+
+          group.userData.rockMesh = rockMesh;
+          group.userData.rockMat = rockMat;
+          group.userData.veinMat = veinMat;
+          group.userData.ringMat = ringMat;
+          group.userData.badge = badge;
+          group.userData.veins = veins;
+
+          this.scene.add(group);
+          this.oreGroups.push(group);
+        });
+      }
+
+      buildBossAndChest() {
+        // Giant 3D Crystal Stone Golem
+        this.golemGroup = new THREE.Group();
+        this.golemGroup.position.set(2.3, 0.1, -0.9);
+        this.golemGroup.visible = false;
+
+        const stoneMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85, flatShading: true });
+        const coreMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xf43f5e, emissiveIntensity: 1.6, roughness: 0.15 });
+        const armorMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.8, flatShading: true });
+
+        // Legs
+        const legGeo = new THREE.BoxGeometry(0.68, 1.1, 0.68);
+        const legL = new THREE.Mesh(legGeo, stoneMat); legL.position.set(-0.65, 0.55, 0);
+        const legR = new THREE.Mesh(legGeo, stoneMat); legR.position.set(0.65, 0.55, 0);
+        this.golemGroup.add(legL, legR);
+
+        // Torso
+        const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(1.35, 0), stoneMat);
+        torso.position.y = 2.05;
+        torso.scale.set(1.15, 1.05, 0.85);
+        torso.castShadow = true;
+        this.golemGroup.add(torso);
+
+        // Glowing Heart Core
+        this.golemCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), coreMat);
+        this.golemCore.position.set(0, 2.05, 0.88);
+        this.golemGroup.add(this.golemCore);
+
+        // Head + Glowing Eyes
+        this.golemHead = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.82, 0.84), stoneMat);
+        this.golemHead.position.set(0, 3.45, 0.1);
+        this.golemGroup.add(this.golemHead);
+
+        const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.08), coreMat);
+        eyeL.position.set(-0.22, 0.08, 0.42);
+        const eyeR = eyeL.clone();
+        eyeR.position.x = 0.22;
+        this.golemHead.add(eyeL, eyeR);
+
+        // Crystal Shoulder Armor & Crown Spikes (removable per hit!)
+        this.golemArmorPieces = [];
+        const spikeGeo = new THREE.ConeGeometry(0.28, 1.1, 5);
+        const spikeSpecs = [
+          [-1.3, 2.95, 0, 0.35], [1.3, 2.95, 0, -0.35], [0, 4.25, 0, 0]
+        ];
+        spikeSpecs.forEach(([sx, sy, sz, rz]) => {
+          const sp = new THREE.Mesh(spikeGeo, armorMat);
+          sp.position.set(sx, sy, sz);
+          sp.rotation.z = rz;
+          this.golemGroup.add(sp);
+          this.golemArmorPieces.push(sp);
+        });
+
+        // Massive Arms
+        this.golemArmL = new THREE.Group();
+        this.golemArmL.position.set(-1.65, 2.55, 0.15);
+        const armMeshL = new THREE.Mesh(new THREE.BoxGeometry(0.64, 1.75, 0.64), stoneMat);
+        armMeshL.position.y = -0.65;
+        const fistL = new THREE.Mesh(new THREE.DodecahedronGeometry(0.48, 0), armorMat);
+        fistL.position.y = -1.6;
+        this.golemArmL.add(armMeshL, fistL);
+
+        this.golemArmR = new THREE.Group();
+        this.golemArmR.position.set(1.65, 2.55, 0.15);
+        const armMeshR = new THREE.Mesh(new THREE.BoxGeometry(0.64, 1.75, 0.64), stoneMat);
+        armMeshR.position.y = -0.65;
+        const fistR = new THREE.Mesh(new THREE.DodecahedronGeometry(0.48, 0), armorMat);
+        fistR.position.y = -1.6;
+        this.golemArmR.add(armMeshR, fistR);
+
+        this.golemGroup.add(this.golemArmL, this.golemArmR);
+        this.golemGroup.rotation.y = -0.35;
+        this.scene.add(this.golemGroup);
+
+        // Grand Legendary Treasure Chest
+        this.chestGroup = new THREE.Group();
+        this.chestGroup.position.set(4.5, 0, -2.5);
+        this.chestGroup.rotation.y = -0.5;
+        this.chestGroup.visible = false;
+
+        const woodChestMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.65 });
+        const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xd97706, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.2 });
+
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.88, 1.15), woodChestMat);
+        base.position.y = 0.44;
+        base.castShadow = true;
+        this.chestGroup.add(base);
+
+        const trimBase = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.14, 1.23), goldTrimMat);
+        trimBase.position.y = 0.84;
+        this.chestGroup.add(trimBase);
+
+        const lock = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.32, 0.12), goldTrimMat);
+        lock.position.set(0, 0.72, 0.6);
+        this.chestGroup.add(lock);
+
+        // Treasure pile inside chest
+        const gemInsideMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 1.4, flatShading: true });
+        for (let i = 0; i < 8; i++) {
+          const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), gemInsideMat);
+          gem.position.set((i % 4 - 1.5) * 0.32, 0.88 + (i % 2) * 0.1, (Math.floor(i / 4) - 0.5) * 0.35);
+          this.chestGroup.add(gem);
+        }
+
+        // Hinged Lid
+        this.chestLidPivot = new THREE.Group();
+        this.chestLidPivot.position.set(0, 0.88, -0.57);
+        const lidMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 1.72, 12, 1, false, 0, Math.PI), woodChestMat);
+        lidMesh.rotation.z = Math.PI / 2;
+        lidMesh.position.z = 0.57;
+        this.chestLidPivot.add(lidMesh);
+
+        const lidTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.61, 0.61, 0.18, 12, 1, false, 0, Math.PI), goldTrimMat);
+        lidTrim.rotation.z = Math.PI / 2;
+        lidTrim.position.z = 0.57;
+        this.chestLidPivot.add(lidTrim);
+
+        this.chestGroup.add(this.chestLidPivot);
+
+        this.chestLight = new THREE.PointLight(0xffd166, 0, 10);
+        this.chestLight.position.set(0, 1.5, 0);
+        this.chestGroup.add(this.chestLight);
+
+        this.scene.add(this.chestGroup);
+      }
+
+      setBiome(stageNumber) {
+        const b = BIOMES[Math.min(stageNumber - 1, BIOMES.length - 1)];
+        this.scene.background.setHex(b.fog);
+        this.scene.fog.color.setHex(b.fog);
+        this.floorMat.color.setHex(b.rock);
+        this.caveRockMat.color.setHex(b.rock).multiplyScalar(0.85);
+        this.crystalMat.color.setHex(b.crystal);
+        this.crystalMat.emissive.setHex(b.crystal);
+        this.accentLight.color.setHex(b.accent);
+        this.ambientParticleMat.color.setHex(b.particle);
+
+        const isBoss = stageNumber === 10;
+        this.golemGroup.visible = isBoss;
+        this.chestGroup.visible = isBoss;
+
+        if (isBoss) {
+          this.golemAnim = { hitTime: 0, defeated: false, explodeProgress: 0 };
+          this.chestAnim = { open: false, progress: 0 };
+          this.chestLidPivot.rotation.x = 0;
+          this.chestLight.intensity = 0;
+          this.golemGroup.scale.setScalar(1);
+          this.golemGroup.position.set(2.3, 0.1, -0.9);
+          this.golemArmorPieces.forEach(p => { p.visible = true; });
+        }
+      }
+
+      configureQuestionBlocks(question, isBoss) {
+        // Position ore blocks neatly: in Boss mode, place 4 floating Rune Crystals around front/sides so Golem & Chest stay prominent!
+        const normalPos = [
+          new THREE.Vector3(0.45, 2.25, -1.1),
+          new THREE.Vector3(3.15, 2.25, -1.1),
+          new THREE.Vector3(0.45, 0.55, 1.35),
+          new THREE.Vector3(3.15, 0.55, 1.35)
+        ];
+        const bossPos = [
+          new THREE.Vector3(-0.9, 2.05, 1.4),
+          new THREE.Vector3(0.45, 0.5, 2.2),
+          new THREE.Vector3(2.15, 0.5, 2.2),
+          new THREE.Vector3(3.6, 2.05, 1.4)
+        ];
+
+        const letters = ['A', 'B', 'C', 'D'];
+        const defaultColors = ['#38bdf8', '#34d399', '#fbbf24', '#c084fc'];
+
+        this.oreGroups.forEach((group, idx) => {
+          const target = isBoss ? bossPos[idx] : normalPos[idx];
+          group.position.copy(target);
+          group.userData.basePos.copy(target);
+          group.userData.broken = false;
+          group.userData.disabled = false;
+          group.visible = true;
+          group.scale.setScalar(isBoss ? 0.72 : 1);
+          group.rotation.set(0, 0, 0);
+
+          const optWord = question.options[idx];
+          const hex = question.type === 'color' && COLOR_HEX[optWord] ? COLOR_HEX[optWord] : defaultColors[idx];
+
+          group.userData.rockMat.color.setHex(isBoss ? 0x2e2347 : 0x475569);
+          group.userData.rockMat.emissive.setHex(0x000000);
+          group.userData.veinMat.color.set(hex);
+          group.userData.veinMat.emissive.set(hex);
+          group.userData.veinMat.emissiveIntensity = 0.9;
+          group.userData.ringMat.color.set(hex);
+          group.userData.ringMat.opacity = 0.55;
+          group.userData.badge.material.map.dispose();
+          group.userData.badge.material.map = this.createBadgeTexture(letters[idx], hex);
+        });
+      }
+
+      triggerSwingAndBreak(oreIndex, isCorrect, isBoss, bossStreak, onImpactDone) {
+        const targetGroup = this.oreGroups[oreIndex];
+        const targetWorld = isBoss && isCorrect
+          ? this.golemGroup.position.clone().add(new THREE.Vector3(0, 1.7, 0.6))
+          : targetGroup.position.clone();
+
+        this.swingAnim = {
+          active: true,
+          t: 0,
+          targetPos: targetWorld,
+          hitFired: false,
+          onImpact: () => {
+            if (isCorrect) {
+              this.triggerShake(0.24, isBoss ? 0.32 : 0.2);
+              const colorHex = targetGroup.userData.veinMat.color.getHex();
+              this.spawnRockShards(targetGroup.position, colorHex, 22);
+              this.spawnBurstDiamond(targetGroup.position);
+              targetGroup.visible = false;
+              targetGroup.userData.broken = true;
+
+              if (isBoss) {
+                this.golemAnim.hitTime = 0.55;
+                this.spawnRockShards(this.golemGroup.position.clone().add(new THREE.Vector3(0, 2.1, 0.5)), 0xf43f5e, 26);
+                if (bossStreak >= 1 && bossStreak <= 3) {
+                  const piece = this.golemArmorPieces[bossStreak - 1];
+                  if (piece) piece.visible = false;
+                }
+                if (bossStreak >= 3) {
+                  this.defeatBossSequence();
+                }
+              }
+            } else {
+              this.triggerShake(0.18, 0.12);
+              // Turn cracked gray
+              targetGroup.userData.rockMat.color.setHex(0x333840);
+              targetGroup.userData.veinMat.color.setHex(0x52525b);
+              targetGroup.userData.veinMat.emissive.setHex(0x18181b);
+              targetGroup.userData.ringMat.color.setHex(0xef4444);
+              targetGroup.userData.disabled = true;
+              this.spawnRockShards(targetGroup.position, 0x64748b, 10);
+              if (isBoss) {
+                this.golemAnim.hitTime = 0.3;
+              }
+            }
+            if (onImpactDone) onImpactDone();
+          }
+        };
+      }
+
+      defeatBossSequence() {
+        this.golemAnim.defeated = true;
+        this.triggerShake(0.65, 0.35);
+        const center = this.golemGroup.position.clone().add(new THREE.Vector3(0, 2, 0));
+        this.spawnRockShards(center, 0xa855f7, 45);
+        this.spawnRockShards(center, 0x38bdf8, 30);
+
+        // Fountain of diamonds from chest!
+        this.chestAnim.open = true;
+        for (let i = 0; i < 12; i++) {
+          setTimeout(() => {
+            this.spawnBurstDiamond(this.chestGroup.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.8, 1.0, (Math.random() - 0.5) * 0.5)), true);
+          }, i * 90);
+        }
+      }
+
+      spawnRockShards(origin, colorHex, count = 18) {
+        const geo = new THREE.TetrahedronGeometry(0.16, 0);
+        for (let i = 0; i < count; i++) {
+          const mat = new THREE.MeshStandardMaterial({
+            color: colorHex,
+            emissive: colorHex,
+            emissiveIntensity: i % 3 === 0 ? 0.6 : 0.1,
+            roughness: 0.6,
+            flatShading: true
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.copy(origin);
+          mesh.scale.setScalar(0.6 + Math.random() * 0.9);
+          this.scene.add(mesh);
+
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 2.5 + Math.random() * 4.5;
+          this.particles.push({
+            mesh,
+            vel: new THREE.Vector3(Math.cos(angle) * speed, 2.5 + Math.random() * 4.5, Math.sin(angle) * speed),
+            rotVel: new THREE.Vector3(Math.random() * 10, Math.random() * 10, Math.random() * 10),
+            life: 0,
+            maxLife: 0.85 + Math.random() * 0.4
+          });
+        }
+      }
+
+      spawnBurstDiamond(origin, isChestFountain = false) {
+        const geo = new THREE.OctahedronGeometry(isChestFountain ? 0.24 : 0.34, 0);
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          emissive: 0x0ea5e9,
+          emissiveIntensity: 1.2,
+          roughness: 0.08,
+          metalness: 0.4,
+          flatShading: true
+        });
+        const gem = new THREE.Mesh(geo, mat);
+        gem.position.copy(origin);
+        this.scene.add(gem);
+        this.burstDiamonds.push({
+          mesh: gem,
+          vel: new THREE.Vector3((Math.random() - 0.5) * (isChestFountain ? 3.5 : 0.6), isChestFountain ? 5.2 + Math.random() * 2.5 : 3.4, (Math.random() - 0.5) * 1.4),
+          life: 0,
+          maxLife: isChestFountain ? 2.0 : 1.35,
+          isChestFountain
+        });
+      }
+
+      triggerShake(duration, intensity) {
+        this.shakeTime = duration;
+        this.shakeIntensity = intensity;
+      }
+
+      bindEvents() {
+        window.addEventListener('resize', () => {
+          this.updateCameraLayout();
+          this.renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const dom = this.renderer.domElement;
+        dom.addEventListener('pointermove', (e) => {
+          const rect = dom.getBoundingClientRect();
+          this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        });
+
+        dom.addEventListener('pointerdown', (e) => {
+          const rect = dom.getBoundingClientRect();
+          this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          this.raycaster.setFromCamera(this.pointer, this.camera);
+          const hits = this.raycaster.intersectObjects(this.oreInteractables, false);
+          if (hits.length > 0) {
+            const idx = hits[0].object.userData.oreIndex;
+            const grp = this.oreGroups[idx];
+            if (grp && grp.visible && !grp.userData.broken && !grp.userData.disabled) {
+              this.onOreClick(idx);
+            }
+          }
+        });
+      }
+
+      animate() {
+        requestAnimationFrame(() => this.animate());
+        const dt = Math.min(this.clock.getDelta(), 0.05);
+        const elapsed = this.clock.elapsedTime;
+
+        // 1. Minecart slow roll along rails
+        const cartX = Math.sin(elapsed * 0.42) * 3.1;
+        const prevX = this.cartGroup.position.x;
+        this.cartGroup.position.x = cartX;
+        const dx = cartX - prevX;
+        this.cartWheels.forEach(w => { w.rotation.z -= dx * 4.5; });
+
+        // 2. Lantern swaying
+        this.lanterns.forEach(l => {
+          l.pivot.rotation.z = Math.sin(elapsed * 1.6 + l.phase) * 0.06;
+        });
+
+        // 3. Crystals pulse
+        this.crystalMat.emissiveIntensity = 0.55 + Math.sin(elapsed * 2.5) * 0.2;
+
+        // 4. Ambient particles drift
+        const posAttr = this.ambientParticles.geometry.attributes.position;
+        for (let i = 0; i < posAttr.count; i++) {
+          let py = posAttr.getY(i) + dt * 0.28;
+          if (py > 6) py = 0.1;
+          posAttr.setY(i, py);
+        }
+        posAttr.needsUpdate = true;
+
+        // 5. Raycast hover on 4 Ore Blocks
+        this.raycaster.setFromCamera(this.pointer, this.camera);
+        const hits = this.raycaster.intersectObjects(this.oreInteractables, false);
+        let nextHover = -1;
+        if (hits.length > 0) {
+          const idx = hits[0].object.userData.oreIndex;
+          const grp = this.oreGroups[idx];
+          if (grp && grp.visible && !grp.userData.broken && !grp.userData.disabled) {
+            nextHover = idx;
+          }
+        }
+        this.hoveredIndex = nextHover;
+        this.renderer.domElement.style.cursor = nextHover >= 0 ? 'pointer' : 'default';
+
+        this.oreGroups.forEach((grp, idx) => {
+          if (!grp.visible) return;
+          const hoverBoost = idx === this.hoveredIndex ? 1.1 : 1.0;
+          const baseScale = this.golemGroup.visible ? 0.72 : 1.0;
+          const targetS = baseScale * hoverBoost;
+          grp.scale.lerp(new THREE.Vector3(targetS, targetS, targetS), 0.15);
+          grp.position.y = grp.userData.basePos.y + Math.sin(elapsed * 2.2 + idx * 1.2) * 0.06;
+          grp.rotation.y += dt * (idx === this.hoveredIndex ? 0.9 : 0.22);
+        });
+
+        // 6. Explorer Idle & Pickaxe Swing Animation
+        if (this.swingAnim.active) {
+          this.swingAnim.t += dt * 2.15;
+          const p = Math.min(this.swingAnim.t, 1);
+          // Lunge toward target and leap
+          const lungePhase = p < 0.5 ? p * 2 : (1 - p) * 2;
+          const attackSpot = this.explorerBasePos.clone().lerp(this.swingAnim.targetPos, 0.58);
+          this.explorer.position.lerpVectors(this.explorerBasePos, attackSpot, lungePhase);
+          this.explorer.position.y = Math.sin(p * Math.PI) * 0.85;
+
+          // Swing pickaxe arc
+          if (p < 0.35) {
+            this.rightArmPivot.rotation.x = -1.6 * (p / 0.35);
+          } else if (p < 0.65) {
+            const sp = (p - 0.35) / 0.3;
+            this.rightArmPivot.rotation.x = -1.6 + sp * 2.75;
+            if (p >= 0.48 && !this.swingAnim.hitFired) {
+              this.swingAnim.hitFired = true;
+              if (this.swingAnim.onImpact) this.swingAnim.onImpact();
+            }
+          } else {
+            const rp = (p - 0.65) / 0.35;
+            this.rightArmPivot.rotation.x = 1.15 * (1 - rp);
+          }
+
+          if (p >= 1) {
+            this.swingAnim.active = false;
+            this.explorer.position.copy(this.explorerBasePos);
+            this.rightArmPivot.rotation.x = 0;
+          }
+        } else {
+          this.explorer.position.y = Math.sin(elapsed * 2.6) * 0.04;
+          this.rightArmPivot.rotation.x = Math.sin(elapsed * 2.6) * 0.08;
+          this.leftArm.rotation.x = -Math.sin(elapsed * 2.6) * 0.08;
+        }
+
+        // 7. Boss Golem & Treasure Chest Animation
+        if (this.golemGroup.visible) {
+          if (this.golemAnim.defeated) {
+            this.golemAnim.explodeProgress += dt * 1.4;
+            const s = Math.max(0.001, 1 - this.golemAnim.explodeProgress);
+            this.golemGroup.scale.setScalar(s);
+            this.golemGroup.rotation.y += dt * 7;
+            if (s <= 0.02) this.golemGroup.visible = false;
+          } else {
+            this.golemGroup.position.y = 0.1 + Math.sin(elapsed * 1.8) * 0.12;
+            this.golemArmL.rotation.x = Math.sin(elapsed * 1.8) * 0.18;
+            this.golemArmR.rotation.x = -Math.sin(elapsed * 1.8) * 0.18;
+            this.golemCore.rotation.y += dt * 2.2;
+            if (this.golemAnim.hitTime > 0) {
+              this.golemAnim.hitTime -= dt;
+              this.golemGroup.position.x = 2.3 + Math.sin(elapsed * 55) * 0.18;
+            } else {
+              this.golemGroup.position.x = 2.3;
+            }
+          }
+        }
+
+        if (this.chestGroup.visible && this.chestAnim.open) {
+          this.chestAnim.progress = Math.min(1, this.chestAnim.progress + dt * 1.6);
+          this.chestLidPivot.rotation.x = -this.chestAnim.progress * 1.35;
+          this.chestLight.intensity = this.chestAnim.progress * 5.5;
+        }
+
+        // 8. Shards & Diamonds Update
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const pt = this.particles[i];
+          pt.life += dt;
+          pt.vel.y -= 11.5 * dt;
+          pt.mesh.position.addScaledVector(pt.vel, dt);
+          pt.mesh.rotation.x += pt.rotVel.x * dt;
+          pt.mesh.rotation.y += pt.rotVel.y * dt;
+          const fade = 1 - pt.life / pt.maxLife;
+          pt.mesh.scale.setScalar(Math.max(0.01, fade));
+          if (pt.life >= pt.maxLife) {
+            this.scene.remove(pt.mesh);
+            pt.mesh.material.dispose();
+            this.particles.splice(i, 1);
+          }
+        }
+
+        for (let i = this.burstDiamonds.length - 1; i >= 0; i--) {
+          const dm = this.burstDiamonds[i];
+          dm.life += dt;
+          if (dm.isChestFountain) {
+            dm.vel.y -= 7.5 * dt;
+          } else {
+            dm.vel.y *= 0.94;
+          }
+          dm.mesh.position.addScaledVector(dm.vel, dt);
+          dm.mesh.rotation.y += dt * 5;
+          if (dm.life > dm.maxLife * 0.7) {
+            const s = Math.max(0.01, 1 - (dm.life - dm.maxLife * 0.7) / (dm.maxLife * 0.3));
+            dm.mesh.scale.setScalar(s);
+          }
+          if (dm.life >= dm.maxLife) {
+            this.scene.remove(dm.mesh);
+            dm.mesh.material.dispose();
+            this.burstDiamonds.splice(i, 1);
+          }
+        }
+
+        // 9. Camera Shake
+        if (this.shakeTime > 0) {
+          this.shakeTime -= dt;
+          this.camera.position.set(
+            this.baseCamPos.x + (Math.random() - 0.5) * this.shakeIntensity,
+            this.baseCamPos.y + (Math.random() - 0.5) * this.shakeIntensity,
+            this.baseCamPos.z
+          );
+        } else {
+          this.camera.position.lerp(this.baseCamPos, 0.15);
+        }
+
+        this.renderer.render(this.scene, this.camera);
+      }
+    }
+
+    // ==========================================
+    // 4. GAME CONTROLLER & UI LOGIC
+    // ==========================================
+    class GameController {
+      constructor() {
+        this.sound = new SoundEngine();
+        this.state = {
+          stage: 1,
+          maxStageReached: 1,
+          hearts: 3,
+          maxHearts: 3,
+          diamonds: 0,
+          score: 0,
+          hasKey: false,
+          hasShield: false,
+          bossStreak: 0,
+          isLocked: true,
+          usedQuestionIndices: new Set(),
+          currentQuestion: null,
+          shuffledOrder: [0, 1, 2, 3],
+          correctDisplayIndex: 0
+        };
+
+        this.cacheDOM();
+        this.buildProgressNodes();
+        this.game3D = new Game3D(this.dom.canvasContainer, (idx) => this.handleAnswer(idx));
+        this.bindUIEvents();
+        this.updateHUD();
+      }
+
+      cacheDOM() {
+        this.dom = {
+          canvasContainer: document.getElementById('canvas-container'),
+          heartsDisplay: document.getElementById('hearts-display'),
+          diamondCount: document.getElementById('diamond-count'),
+          scoreCount: document.getElementById('score-count'),
+          diamondPill: document.getElementById('diamond-pill'),
+          scorePill: document.getElementById('score-pill'),
+          keyBadge: document.getElementById('key-badge'),
+          shieldBadge: document.getElementById('shield-badge'),
+          stageCounter: document.getElementById('stage-counter'),
+          biomeName: document.getElementById('biome-name'),
+          nodesTrack: document.getElementById('nodes-track'),
+          nodesLineFill: document.getElementById('nodes-line-fill'),
+          bossBar: document.getElementById('boss-bar'),
+          clueBox: document.getElementById('clue-box'),
+          qCategory: document.getElementById('q-category'),
+          qPrompt: document.getElementById('q-prompt'),
+          qIpa: document.getElementById('q-ipa'),
+          speakBtn: document.getElementById('speak-btn'),
+          answersGrid: document.getElementById('answers-grid'),
+          feedbackBanner: document.getElementById('feedback-banner'),
+          startModal: document.getElementById('start-modal'),
+          startGameBtn: document.getElementById('start-game-btn'),
+          mapModal: document.getElementById('map-modal'),
+          mapGrid: document.getElementById('map-grid'),
+          mapBtn: document.getElementById('map-btn'),
+          closeMapBtn: document.getElementById('close-map-btn'),
+          soundBtn: document.getElementById('sound-btn'),
+          milestoneModal: document.getElementById('milestone-modal'),
+          msIcon: document.getElementById('ms-icon'),
+          msTitle: document.getElementById('ms-title'),
+          msDesc: document.getElementById('ms-desc'),
+          msContinueBtn: document.getElementById('ms-continue-btn'),
+          endModal: document.getElementById('end-modal'),
+          endIcon: document.getElementById('end-icon'),
+          endTitle: document.getElementById('end-title'),
+          endDesc: document.getElementById('end-desc'),
+          sumDiamonds: document.getElementById('sum-diamonds'),
+          sumScore: document.getElementById('sum-score'),
+          sumStage: document.getElementById('sum-stage'),
+          retryLevelBtn: document.getElementById('retry-level-btn'),
+          restartBtn: document.getElementById('restart-btn')
+        };
+      }
+
+      buildProgressNodes() {
+        const milestoneTips = { 2: '+50⭐', 4: '+30💎', 6: '🔑', 8: '🛡️', 10: '🏆' };
+        BIOMES.forEach((b) => {
+          const node = document.createElement('div');
+          node.className = 'stage-node';
+          if (b.reward) node.classList.add('milestone');
+          if (b.stage === 10) node.classList.add('boss');
+          node.id = `stage-node-${b.stage}`;
+          node.innerHTML = `${b.stage === 10 ? '🗿' : b.stage}`;
+          if (milestoneTips[b.stage]) {
+            const tip = document.createElement('span');
+            tip.className = 'milestone-tip';
+            tip.textContent = milestoneTips[b.stage];
+            node.appendChild(tip);
+          }
+          this.dom.nodesTrack.appendChild(node);
+        });
+      }
+
+      bindUIEvents() {
+        this.dom.startGameBtn.addEventListener('click', () => {
+          this.sound.init();
+          this.dom.startModal.classList.remove('open');
+          this.startNewGame();
+        });
+
+        this.dom.soundBtn.addEventListener('click', () => {
+          this.sound.init();
+          const on = this.sound.toggle();
+          this.dom.soundBtn.textContent = on ? '🔊 Âm thanh' : '🔇 Tắt tiếng';
+        });
+
+        this.dom.speakBtn.addEventListener('click', () => {
+          this.sound.init();
+          if (this.state.currentQuestion) {
+            this.sound.speak(this.state.currentQuestion.speak);
+          }
+        });
+
+        this.dom.mapBtn.addEventListener('click', () => {
+          this.renderMapModal();
+          this.dom.mapModal.classList.add('open');
+        });
+
+        this.dom.closeMapBtn.addEventListener('click', () => {
+          this.dom.mapModal.classList.remove('open');
+        });
+
+        this.dom.msContinueBtn.addEventListener('click', () => {
+          this.dom.milestoneModal.classList.remove('open');
+          this.advanceToNextStage();
+        });
+
+        this.dom.retryLevelBtn.addEventListener('click', () => {
+          this.dom.endModal.classList.remove('open');
+          this.state.hearts = this.state.maxHearts;
+          this.state.bossStreak = 0;
+          this.loadStage(this.state.stage);
+        });
+
+        this.dom.restartBtn.addEventListener('click', () => {
+          this.dom.endModal.classList.remove('open');
+          this.startNewGame();
+        });
+
+        window.addEventListener('keydown', (e) => {
+          if (this.dom.startModal.classList.contains('open') ||
+              this.dom.mapModal.classList.contains('open') ||
+              this.dom.milestoneModal.classList.contains('open') ||
+              this.dom.endModal.classList.contains('open')) return;
+
+          const k = e.key.toLowerCase();
+          const keyMap = { '1': 0, 'a': 0, '2': 1, 'b': 1, '3': 2, 'c': 2, '4': 3, 'd': 3 };
+          if (k in keyMap) {
+            this.handleAnswer(keyMap[k]);
+          } else if (k === 'r') {
+            if (this.state.currentQuestion) this.sound.speak(this.state.currentQuestion.speak);
+          }
+        });
+      }
+
+      startNewGame() {
+        this.state.stage = 1;
+        this.state.maxStageReached = 1;
+        this.state.hearts = 3;
+        this.state.diamonds = 0;
+        this.state.score = 0;
+        this.state.hasKey = false;
+        this.state.hasShield = false;
+        this.state.bossStreak = 0;
+        this.state.usedQuestionIndices.clear();
+        this.loadStage(1);
+      }
+
+      loadStage(stageNum) {
+        this.state.stage = stageNum;
+        this.state.maxStageReached = Math.max(this.state.maxStageReached, stageNum);
+        this.state.isLocked = false;
+        this.game3D.setBiome(stageNum);
+        this.updateHUD();
+        this.loadNextQuestion();
+      }
+
+      pickQuestion() {
+        const isBoss = this.state.stage === 10;
+        let pool = QUESTION_BANK.map((q, idx) => ({ q, idx }))
+          .filter(item => !this.state.usedQuestionIndices.has(item.idx));
+
+        if (pool.length === 0) {
+          this.state.usedQuestionIndices.clear();
+          pool = QUESTION_BANK.map((q, idx) => ({ q, idx }));
+        }
+
+        // Prefer tier 2/3 questions for stages 6-10
+        if (this.state.stage >= 6) {
+          const harder = pool.filter(item => item.q.tier >= 2 || isBoss);
+          if (harder.length > 0) pool = harder;
+        }
+
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        this.state.usedQuestionIndices.add(chosen.idx);
+        return chosen.q;
+      }
+
+      loadNextQuestion() {
+        this.state.isLocked = false;
+        const q = this.pickQuestion();
+        this.state.currentQuestion = q;
+
+        // Shuffle option order so answer isn't always same slot
+        const indices = [0, 1, 2, 3];
+        for (let i = indices.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [indices[i], indices[j]] = [indices[j], indices[i]];
+        }
+        const shuffledQ = {
+          ...q,
+          options: indices.map(i => q.options[i]),
+          answer: indices.indexOf(q.answer)
+        };
+        this.state.currentQuestion = shuffledQ;
+        this.state.correctDisplayIndex = shuffledQ.answer;
+
+        const isBoss = this.state.stage === 10;
+        this.game3D.configureQuestionBlocks(shuffledQ, isBoss);
+        this.renderQuestionUI(shuffledQ);
+
+        setTimeout(() => {
+          this.sound.speak(shuffledQ.speak);
+        }, 250);
+      }
+
+      renderQuestionUI(q) {
+        this.dom.qCategory.textContent = this.state.stage === 10 ? '⚔️ CÂU HỎI ĐÁNH BOSS' : q.category;
+        this.dom.qPrompt.textContent = q.prompt;
+        this.dom.qIpa.textContent = q.ipa ? `IPA: ${q.ipa}` : '';
+
+        if (q.type === 'color') {
+          this.dom.clueBox.innerHTML = `<div class="color-gem-preview" style="background:${q.clueColor}; color:${q.clueColor};"></div>`;
+        } else {
+          this.dom.clueBox.textContent = q.clueEmoji || '💎';
+        }
+
+        const letters = ['A', 'B', 'C', 'D'];
+        this.dom.answersGrid.innerHTML = '';
+        q.options.forEach((opt, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'answer-btn';
+          btn.id = `ans-btn-${idx}`;
+          const dotHtml = q.type === 'color' && COLOR_HEX[opt]
+            ? `<span class="ans-color-dot" style="background:${COLOR_HEX[opt]}"></span>`
+            : '';
+          btn.innerHTML = `
+            <span class="ans-key">${letters[idx]}</span>
+            <span class="ans-content">
+              <span class="ans-word">${dotHtml}${opt}</span>
+              <span class="ans-sub">Phím ${idx + 1} / ${letters[idx]}</span>
+            </span>
+          `;
+          btn.addEventListener('click', () => this.handleAnswer(idx));
+          this.dom.answersGrid.appendChild(btn);
+        });
+      }
+
+      handleAnswer(displayIdx) {
+        if (this.state.isLocked) return;
+        const oreGrp = this.game3D.oreGroups[displayIdx];
+        if (!oreGrp || !oreGrp.visible || oreGrp.userData.disabled || oreGrp.userData.broken) return;
+
+        this.sound.init();
+        this.state.isLocked = true;
+        const isBoss = this.state.stage === 10;
+        const isCorrect = displayIdx === this.state.correctDisplayIndex;
+        const buttons = [...this.dom.answersGrid.querySelectorAll('.answer-btn')];
+        buttons.forEach(b => { b.disabled = true; });
+
+        const chosenBtn = document.getElementById(`ans-btn-${displayIdx}`);
+        const correctBtn = document.getElementById(`ans-btn-${this.state.correctDisplayIndex}`);
+
+        if (isCorrect && isBoss) {
+          this.state.bossStreak += 1;
+        }
+
+        this.game3D.triggerSwingAndBreak(displayIdx, isCorrect, isBoss, this.state.bossStreak, () => {
+          if (isCorrect) {
+            chosenBtn.classList.add('correct');
+            this.sound.playPickaxeHit();
+            setTimeout(() => this.sound.playDiamondCollect(), 140);
+
+            const gainD = isBoss ? 15 : 10;
+            const gainS = isBoss ? 30 : 20;
+            this.state.diamonds += gainD;
+            this.state.score += gainS;
+            this.bumpStats();
+
+            if (isBoss) {
+              this.sound.playBossHit();
+              this.updateHUD();
+              if (this.state.bossStreak >= 3) {
+                this.showFeedback(`💥 ĐÒN QUYẾT ĐỊNH! Golem đã bị đánh bại!`, 'ok');
+                setTimeout(() => this.finishBossVictory(), 2100);
+              } else {
+                this.showFeedback(`⚡ Trúng đòn Boss (${this.state.bossStreak}/3)! +${gainD} 💎`, 'ok');
+                setTimeout(() => this.loadNextQuestion(), 1550);
+              }
+            } else {
+              this.updateHUD();
+              this.showFeedback(`💎 Chính xác! +${gainD} 💎 • +${gainS} ⭐`, 'ok');
+              setTimeout(() => this.onStageCleared(), 1550);
+            }
+          } else {
+            // Wrong answer
+            chosenBtn.classList.add('wrong');
+            if (correctBtn) correctBtn.classList.add('correct');
+            const correctWord = this.state.currentQuestion.options[this.state.correctDisplayIndex];
+            const letters = ['A', 'B', 'C', 'D'];
+            const correctLabel = `[${letters[this.state.correctDisplayIndex]}] ${correctWord}`;
+
+            if (isBoss) {
+              this.state.bossStreak = 0;
+            }
+
+            if (this.state.hasShield) {
+              this.state.hasShield = false;
+              this.sound.playShieldBlock();
+              this.showFeedback(`🛡️ Khiên chặn mất tim! Đáp án đúng: ${correctLabel}`, 'shield');
+            } else {
+              this.state.hearts = Math.max(0, this.state.hearts - 1);
+              this.sound.playWrong();
+              this.showFeedback(`❌ Sai rồi! Đáp án đúng là ${correctLabel}`, 'err');
+            }
+
+            this.sound.speak(correctWord);
+            this.updateHUD();
+
+            if (this.state.hearts <= 0) {
+              setTimeout(() => this.showGameOver(), 1650);
+            } else {
+              setTimeout(() => {
+                // In normal stage, load a fresh question for the same stage OR let them keep going; reloading a fresh question keeps challenge fair!
+                this.loadNextQuestion();
+              }, 1900);
+            }
+          }
+        });
+      }
+
+      onStageCleared() {
+        const currentBiome = BIOMES[this.state.stage - 1];
+        if (currentBiome && currentBiome.reward && this.state.stage < 10) {
+          const rw = currentBiome.reward;
+          if (rw.type === 'score') this.state.score += rw.amount;
+          if (rw.type === 'diamond') this.state.diamonds += rw.amount;
+          if (rw.type === 'key') this.state.hasKey = true;
+          if (rw.type === 'shield') this.state.hasShield = true;
+
+          this.updateHUD();
+          this.sound.playMilestone();
+          this.dom.msIcon.textContent = rw.icon;
+          this.dom.msTitle.textContent = `HOÀN THÀNH MÀN ${this.state.stage}!`;
+          this.dom.msDesc.textContent = rw.desc;
+          this.dom.milestoneModal.classList.add('open');
+        } else {
+          this.advanceToNextStage();
+        }
+      }
+
+      advanceToNextStage() {
+        if (this.state.stage < 10) {
+          this.loadStage(this.state.stage + 1);
+        }
+      }
+
+      finishBossVictory() {
+        this.sound.playVictory();
+        const keyBonus = this.state.hasKey ? 50 : 0;
+        this.state.diamonds += 100 + keyBonus;
+        this.state.score += 200 + (this.state.hearts * 30);
+        this.updateHUD();
+
+        this.dom.endIcon.textContent = '🏆💎👑';
+        this.dom.endTitle.textContent = 'MỞ RƯƠNG KHO BÁU HUYỀN THOẠI!';
+        this.dom.endDesc.textContent = this.state.hasKey
+          ? 'Bạn đã đánh bại Golem Pha Lê bằng 3 đòn liên tiếp và dùng 🔑 Chìa Khóa Vàng mở khóa thêm +50 💎 thưởng!'
+          : 'Bạn đã đánh bại Golem Pha Lê khổng lồ và chinh phục trọn vẹn 10 tầng hầm mỏ!';
+        this.dom.sumDiamonds.textContent = this.state.diamonds;
+        this.dom.sumScore.textContent = this.state.score;
+        this.dom.sumStage.textContent = '10 / 10';
+        this.dom.retryLevelBtn.style.display = 'none';
+        this.dom.endModal.classList.add('open');
+      }
+
+      showGameOver() {
+        this.dom.endIcon.textContent = '💔⛏️';
+        this.dom.endTitle.textContent = 'HẾT NĂNG LƯỢNG THÁM HIỂM!';
+        this.dom.endDesc.textContent = `Bạn đã dừng chân tại Màn ${this.state.stage}. Hãy hồi phục sức mạnh và thử lại nhé!`;
+        this.dom.sumDiamonds.textContent = this.state.diamonds;
+        this.dom.sumScore.textContent = this.state.score;
+        this.dom.sumStage.textContent = `${this.state.stage} / 10`;
+        this.dom.retryLevelBtn.style.display = 'inline-block';
+        this.dom.endModal.classList.add('open');
+      }
+
+      showFeedback(msg, type) {
+        const el = this.dom.feedbackBanner;
+        el.textContent = msg;
+        el.className = `feedback-banner show ${type}`;
+        clearTimeout(this._fbTimer);
+        this._fbTimer = setTimeout(() => {
+          el.classList.remove('show');
+        }, 1450);
+      }
+
+      bumpStats() {
+        this.dom.diamondPill.classList.add('bump');
+        this.dom.scorePill.classList.add('bump');
+        setTimeout(() => {
+          this.dom.diamondPill.classList.remove('bump');
+          this.dom.scorePill.classList.remove('bump');
+        }, 250);
+      }
+
+      updateHUD() {
+        let heartsHtml = '';
+        for (let i = 0; i < this.state.maxHearts; i++) {
+          heartsHtml += `<span class="heart ${i >= this.state.hearts ? 'lost' : ''}">❤️</span>`;
+        }
+        this.dom.heartsDisplay.innerHTML = heartsHtml;
+        this.dom.diamondCount.textContent = this.state.diamonds;
+        this.dom.scoreCount.textContent = this.state.score;
+        this.dom.keyBadge.classList.toggle('active', this.state.hasKey);
+        this.dom.shieldBadge.classList.toggle('active', this.state.hasShield);
+
+        const biome = BIOMES[this.state.stage - 1];
+        this.dom.stageCounter.textContent = `MÀN ${this.state.stage} / 10`;
+        this.dom.biomeName.textContent = biome.name;
+
+        // Progress bar nodes
+        const pct = ((this.state.stage - 1) / 9) * 94;
+        this.dom.nodesLineFill.style.width = `${pct}%`;
+
+        for (let s = 1; s <= 10; s++) {
+          const node = document.getElementById(`stage-node-${s}`);
+          if (!node) continue;
+          node.classList.remove('done', 'current');
+          if (s < this.state.stage) node.classList.add('done');
+          else if (s === this.state.stage) node.classList.add('current');
+        }
+
+        // Boss bar
+        const isBoss = this.state.stage === 10;
+        this.dom.bossBar.classList.toggle('visible', isBoss);
+        for (let p = 0; p < 3; p++) {
+          const pip = document.getElementById(`pip-${p}`);
+          if (pip) pip.classList.toggle('charged', p < this.state.bossStreak);
+        }
+      }
+
+      renderMapModal() {
+        this.dom.mapGrid.innerHTML = '';
+        BIOMES.forEach((b) => {
+          const item = document.createElement('div');
+          item.className = 'map-item';
+          if (b.stage < this.state.stage) item.classList.add('done');
+          else if (b.stage === this.state.stage) item.classList.add('current');
+
+          const statusTag = b.stage < this.state.stage ? '✅' : (b.stage === this.state.stage ? '📍 Đang ở đây' : '🔒');
+          const rwHtml = b.reward ? `<span class="map-reward">${b.reward.icon} ${b.reward.label}</span>` : `<span style="font-size:0.78rem;color:var(--muted);">${statusTag}</span>`;
+          item.innerHTML = `
+            <div class="map-item-left">
+              <span class="map-lvl">Màn ${b.stage} ${b.stage < this.state.stage ? '✅' : (b.stage === this.state.stage ? '• Hiện tại' : '')}</span>
+              <span class="map-biome">${b.stage === 10 ? '🗿 Boss: ' : ''}${b.name}</span>
+            </div>
+            ${rwHtml}
+          `;
+          this.dom.mapGrid.appendChild(item);
+        });
+      }
+    }
+
+    // Boot Game
+    window.addEventListener('DOMContentLoaded', () => {
+      new GameController();
+    });
+  </script>
+</body>
+</html>
+```

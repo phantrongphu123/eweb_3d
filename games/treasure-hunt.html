@@ -1,0 +1,2613 @@
+
+```html
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Truy Tìm Kho Báu 3D — English Treasure Hunt</title>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --gold: #ffd447;
+      --gold-deep: #e59819;
+      --amber: #ffb703;
+      --emerald: #2ec4b6;
+      --purple: #9b5de5;
+      --danger: #ff4d6d;
+      --glass: rgba(18, 22, 42, 0.72);
+      --glass-border: rgba(255, 212, 71, 0.35);
+      --text-light: #f8f9fa;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #120f24;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      color: var(--text-light);
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 16px;
+    }
+
+    /* Top HUD Row */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .pill {
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 6px 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .pill.level-badge {
+      background: linear-gradient(135deg, rgba(255, 183, 3, 0.25), rgba(155, 93, 229, 0.28));
+      color: var(--gold);
+    }
+
+    .hearts {
+      letter-spacing: 2px;
+      font-size: 1rem;
+    }
+
+    .btn-icon {
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-icon:hover {
+      transform: translateY(-1px) scale(1.03);
+      border-color: var(--gold);
+      background: rgba(35, 40, 72, 0.85);
+    }
+
+    .btn-icon:active {
+      transform: scale(0.96);
+    }
+
+    /* 5-Piece Map Progress Bar */
+    .map-progress {
+      pointer-events: auto;
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .map-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-right: 4px;
+    }
+
+    .map-slot {
+      width: 44px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px dashed rgba(255, 212, 71, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.45);
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .map-slot.collected {
+      background: linear-gradient(135deg, #f7d070, #d98a1e);
+      border: 1.5px solid #fff3b0;
+      color: #3d2200;
+      box-shadow: 0 0 14px rgba(255, 212, 71, 0.6);
+      transform: scale(1.06);
+    }
+
+    .map-slot.active {
+      border-color: var(--emerald);
+      box-shadow: 0 0 10px rgba(46, 196, 182, 0.45);
+      color: #aaf2ea;
+    }
+
+    /* Question Panel */
+    .question-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 8px;
+      pointer-events: none;
+    }
+
+    .question-card {
+      pointer-events: auto;
+      background: linear-gradient(160deg, rgba(22, 27, 54, 0.86), rgba(35, 22, 58, 0.84));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255, 212, 71, 0.5);
+      border-radius: 20px;
+      padding: 12px 20px;
+      max-width: 680px;
+      width: min(94vw, 680px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .question-card.hidden {
+      opacity: 0;
+      transform: translateY(-14px);
+      pointer-events: none;
+    }
+
+    .q-emoji-box {
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+      border-radius: 16px;
+      background: radial-gradient(circle at 30% 30%, rgba(255, 212, 71, 0.25), rgba(155, 93, 229, 0.2));
+      border: 1px solid rgba(255, 212, 71, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.3rem;
+      box-shadow: inset 0 0 15px rgba(255, 212, 71, 0.15);
+    }
+
+    .q-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .q-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .q-cat {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(46, 196, 182, 0.22);
+      color: #6fffe9;
+      border: 1px solid rgba(46, 196, 182, 0.4);
+    }
+
+    .q-ipa {
+      font-family: 'Lucida Sans Unicode', 'DejaVu Sans', sans-serif;
+      font-size: 0.82rem;
+      color: #ffd447;
+      background: rgba(255, 212, 71, 0.12);
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 212, 71, 0.3);
+    }
+
+    .q-text {
+      font-size: 1.22rem;
+      font-weight: 800;
+      line-height: 1.3;
+      color: #ffffff;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .q-hint {
+      font-size: 0.82rem;
+      color: #c8d0e8;
+      margin-top: 3px;
+    }
+
+    .speak-btn {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      border-radius: 14px;
+      border: 1.5px solid var(--gold);
+      background: linear-gradient(135deg, rgba(255, 212, 71, 0.25), rgba(229, 152, 25, 0.25));
+      color: var(--gold);
+      font-size: 1.4rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .speak-btn:hover {
+      background: linear-gradient(135deg, var(--gold), var(--gold-deep));
+      color: #2c1800;
+      transform: scale(1.06);
+    }
+
+    .speak-btn.speaking {
+      animation: pulseSpeak 0.65s infinite alternate;
+    }
+
+    @keyframes pulseSpeak {
+      from { transform: scale(1); box-shadow: 0 0 0 rgba(255, 212, 71, 0.4); }
+      to { transform: scale(1.1); box-shadow: 0 0 18px rgba(255, 212, 71, 0.85); }
+    }
+
+    /* Floating 3D-Projected Chest Labels */
+    #chest-labels {
+      position: fixed;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+    }
+
+    .chest-label {
+      position: absolute;
+      transform: translate(-50%, 0);
+      pointer-events: auto;
+      cursor: pointer;
+      background: rgba(16, 20, 42, 0.86);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255, 212, 71, 0.45);
+      border-radius: 14px;
+      padding: 7px 12px;
+      min-width: 112px;
+      max-width: 175px;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.48);
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, opacity 0.25s ease;
+    }
+
+    .chest-label:hover,
+    .chest-label.focused {
+      transform: translate(-50%, -4px) scale(1.06);
+      border-color: #ffe680;
+      background: rgba(34, 42, 82, 0.94);
+      box-shadow: 0 0 20px rgba(255, 212, 71, 0.55);
+    }
+
+    .chest-label.wrong-disabled {
+      border-color: rgba(255, 77, 109, 0.55);
+      background: rgba(60, 18, 30, 0.72);
+      opacity: 0.58;
+      pointer-events: none;
+    }
+
+    .chest-label.correct-glow {
+      border-color: #52ffb8;
+      background: rgba(16, 68, 52, 0.92);
+      box-shadow: 0 0 24px rgba(82, 255, 184, 0.7);
+    }
+
+    .chest-label.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .cl-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, var(--gold), var(--gold-deep));
+      color: #2b1800;
+      font-weight: 900;
+      font-size: 0.78rem;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .cl-text {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #fff;
+      vertical-align: middle;
+      word-break: break-word;
+    }
+
+    /* Stage 4 Banner */
+    #stage4-banner {
+      position: fixed;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      background: linear-gradient(135deg, rgba(45, 20, 75, 0.9), rgba(25, 20, 50, 0.92));
+      border: 2px solid var(--gold);
+      border-radius: 20px;
+      padding: 14px 26px;
+      text-align: center;
+      box-shadow: 0 0 32px rgba(255, 212, 71, 0.45);
+      display: none;
+      pointer-events: auto;
+      max-width: 92vw;
+    }
+
+    #stage4-banner.show {
+      display: block;
+      animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #stage4-banner h2 {
+      margin: 0 0 4px;
+      color: var(--gold);
+      font-size: 1.35rem;
+    }
+
+    #stage4-banner p {
+      margin: 0 0 10px;
+      font-size: 0.94rem;
+      color: #e9ecf5;
+    }
+
+    /* Bottom Footer Hint */
+    .bottom-bar {
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .controls-hint {
+      background: rgba(14, 17, 34, 0.66);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 0.78rem;
+      color: #d0d6ec;
+      text-align: center;
+    }
+
+    /* Toast Feedback */
+    #toast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      z-index: 25;
+      background: rgba(200, 30, 60, 0.92);
+      border: 2px solid #ff9eb0;
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.05rem;
+      padding: 12px 22px;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(9, 11, 24, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .modal-card {
+      background: linear-gradient(165deg, #1b2144, #281942);
+      border: 2px solid var(--gold);
+      border-radius: 24px;
+      padding: 26px 28px;
+      max-width: 490px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(255, 212, 71, 0.2);
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+    }
+
+    .modal-card h2 {
+      margin: 6px 0 8px;
+      font-size: 1.55rem;
+      color: var(--gold);
+    }
+
+    .modal-card p {
+      margin: 0 0 14px;
+      color: #dde3f4;
+      line-height: 1.5;
+      font-size: 0.96rem;
+    }
+
+    .loot-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 16px 0 20px;
+      flex-wrap: wrap;
+    }
+
+    .loot-item {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 212, 71, 0.4);
+      border-radius: 14px;
+      padding: 10px 12px;
+      min-width: 82px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      animation: floatLoot 1.6s ease-in-out infinite alternate;
+    }
+
+    .loot-item:nth-child(2) { animation-delay: 0.2s; }
+    .loot-item:nth-child(3) { animation-delay: 0.4s; }
+    .loot-item:nth-child(4) { animation-delay: 0.6s; }
+
+    .loot-icon { font-size: 1.7rem; }
+    .loot-label { font-size: 0.76rem; font-weight: 700; color: #ffe799; }
+
+    @keyframes floatLoot {
+      from { transform: translateY(0px); }
+      to { transform: translateY(-5px); }
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ffd447, #e59819);
+      color: #2b1700;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 24px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(229, 152, 25, 0.45);
+      transition: transform 0.15s ease, filter 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px) scale(1.03);
+      filter: brightness(1.06);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      border-radius: 14px;
+      padding: 11px 20px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: var(--gold);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .stars-display {
+      font-size: 2.6rem;
+      letter-spacing: 8px;
+      margin: 8px 0 12px;
+      text-shadow: 0 0 22px rgba(255, 212, 71, 0.8);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0 20px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 10px 8px;
+    }
+
+    .stat-val {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .stat-lbl {
+      font-size: 0.74rem;
+      color: #b8c2df;
+      margin-top: 2px;
+    }
+
+    .treasure-map-svg {
+      width: 100%;
+      max-width: 390px;
+      height: auto;
+      border-radius: 16px;
+      border: 2px solid #e6b85c;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45);
+      margin: 10px auto 16px;
+      display: block;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.86); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @media (max-width: 720px) {
+      #hud { padding: 8px 10px; }
+      .pill { padding: 5px 10px; font-size: 0.78rem; }
+      .map-progress { padding: 4px 8px; gap: 4px; }
+      .map-title { display: none; }
+      .map-slot { width: 32px; height: 24px; font-size: 0.65rem; }
+      .question-card { padding: 10px 12px; gap: 10px; }
+      .q-emoji-box { width: 50px; height: 50px; font-size: 1.7rem; }
+      .q-text { font-size: 1rem; }
+      .speak-btn { width: 40px; height: 40px; font-size: 1.15rem; }
+      .chest-label { min-width: 82px; max-width: 118px; padding: 5px 7px; }
+      .cl-text { font-size: 0.74rem; }
+      .cl-badge { width: 18px; height: 18px; font-size: 0.68rem; }
+      .controls-hint { font-size: 0.68rem; padding: 4px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Projected 3D Chest Labels -->
+  <div id="chest-labels"></div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div>
+      <div class="top-bar">
+        <div class="hud-group">
+          <div class="pill level-badge" id="hud-level">🗺️ Level 1</div>
+          <div class="pill" id="hud-score">⭐ 0</div>
+          <div class="pill" id="hud-timer">⏱️ 00:00</div>
+          <div class="pill hearts" id="hud-hearts">❤️❤️❤️</div>
+        </div>
+
+        <div class="map-progress" id="map-progress">
+          <span class="map-title">Bản đồ</span>
+          <div class="map-slot active" data-slot="0">Mảnh 1</div>
+          <div class="map-slot" data-slot="1">Mảnh 2</div>
+          <div class="map-slot" data-slot="2">Mảnh 3</div>
+          <div class="map-slot" data-slot="3">Mảnh 4</div>
+          <div class="map-slot" data-slot="4">Mảnh 5</div>
+        </div>
+
+        <div class="hud-group">
+          <button class="pill btn-icon" id="btn-sound" title="Bật/Tắt âm thanh">🔊 Âm thanh</button>
+        </div>
+      </div>
+
+      <div class="question-wrap">
+        <div class="question-card hidden" id="question-card">
+          <div class="q-emoji-box" id="q-emoji">🐱</div>
+          <div class="q-content">
+            <div class="q-meta">
+              <span class="q-cat" id="q-cat">Prepositions</span>
+              <span class="q-ipa" id="q-ipa">/kæt/</span>
+            </div>
+            <div class="q-text" id="q-text">Where is the cat?</div>
+            <div class="q-hint" id="q-hint">Chọn chiếc rương đúng để nhận mảnh bản đồ!</div>
+          </div>
+          <button class="speak-btn" id="btn-speak" title="Nghe phát âm (Phím R)">🔊</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="controls-hint">
+        🖱️ Chạm rương 3D hoặc nhấn phím <b>1–4</b> / <b>A–D</b> • ⬅️➡️ + <b>Space</b> • 🔊 <b>R</b> nghe lại
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage 4 Banner -->
+  <div id="stage4-banner">
+    <h2>👑 KHO BÁU HUYỀN THOẠI ĐÃ XUẤT HIỆN!</h2>
+    <p>Chạm vào chiếc rương khổng lồ hoặc nhấn <b>Space / Enter</b> để mở kho báu!</p>
+    <button class="btn-primary" id="btn-open-legendary">✨ Mở Rương Huyền Thoại</button>
+  </div>
+
+  <!-- Wrong Toast -->
+  <div id="toast">❌ Chưa đúng rồi! Mất 1 tim ❤️</div>
+
+  <!-- Start Modal -->
+  <div class="modal-backdrop show" id="modal-start">
+    <div class="modal-card">
+      <div style="font-size: 3rem;">🗺️💎🏴‍☠️</div>
+      <h2>Truy Tìm Kho Báu 3D</h2>
+      <p>
+        Cùng nhà thám hiểm đội vòng nguyệt quế và chú chó nhỏ khám phá hang động pha lê!
+        Trả lời đúng <b>5 câu hỏi tiếng Anh</b> để thu thập đủ 5 mảnh bản đồ và mở khóa <b>Kho Báu Huyền Thoại</b>.
+      </p>
+      <div class="loot-row">
+        <div class="loot-item"><span class="loot-icon">🗣️</span><span class="loot-label">Phát âm IPA</span></div>
+        <div class="loot-item"><span class="loot-icon">🧰</span><span class="loot-label">4 Rương 3D</span></div>
+        <div class="loot-item"><span class="loot-icon">🗺️</span><span class="loot-label">5 Mảnh Bản Đồ</span></div>
+        <div class="loot-item"><span class="loot-icon">👑</span><span class="loot-label">Rương Huyền Thoại</span></div>
+      </div>
+      <button class="btn-primary" id="btn-start">🚀 Bắt Đầu Phiêu Lưu</button>
+    </div>
+  </div>
+
+  <!-- Stage 2 Reward Modal -->
+  <div class="modal-backdrop" id="modal-reward">
+    <div class="modal-card">
+      <div style="font-size: 2.5rem;">🎉✨</div>
+      <h2>Chính Xác Tuyệt Vời!</h2>
+      <p id="reward-desc">Bạn đã mở khóa rương kho báu và nhận được phần thưởng:</p>
+      <div class="loot-row">
+        <div class="loot-item"><span class="loot-icon">💎</span><span class="loot-label">Kim Cương</span></div>
+        <div class="loot-item"><span class="loot-icon">🪙</span><span class="loot-label">Đồng Vàng</span></div>
+        <div class="loot-item"><span class="loot-icon">🔑</span><span class="loot-label">Chìa Khóa</span></div>
+        <div class="loot-item"><span class="loot-icon">🗺️</span><span class="loot-label" id="reward-map-lbl">Mảnh 1/5</span></div>
+      </div>
+      <button class="btn-primary" id="btn-next-q">➡️ Câu Tiếp Theo (Space)</button>
+    </div>
+  </div>
+
+  <!-- Stage 3 Map Complete Modal -->
+  <div class="modal-backdrop" id="modal-map-complete">
+    <div class="modal-card">
+      <h2>🗺️ Bản Đồ Kho Báu Hoàn Chỉnh!</h2>
+      <p>Bạn đã ghép đủ 5/5 mảnh bản đồ! Con đường dẫn tới <b>Hang Kho Báu Huyền Thoại</b> đã rộng mở.</p>
+      <svg class="treasure-map-svg" viewBox="0 0 380 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="parchment" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f7e3af"/>
+            <stop offset="100%" stop-color="#dfb86c"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="380" height="200" rx="14" fill="url(#parchment)"/>
+        <!-- 5 Map Piece Grid Lines -->
+        <line x1="76" y1="0" x2="76" y2="200" stroke="#b58338" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.6"/>
+        <line x1="152" y1="0" x2="152" y2="200" stroke="#b58338" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.6"/>
+        <line x1="228" y1="0" x2="228" y2="200" stroke="#b58338" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.6"/>
+        <line x1="304" y1="0" x2="304" y2="200" stroke="#b58338" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.6"/>
+        <!-- Decorative Terrain -->
+        <path d="M20 155 Q65 110 110 140 T210 120 T310 145" fill="none" stroke="#8a5a2b" stroke-width="2" opacity="0.35"/>
+        <polygon points="48,95 65,65 82,95" fill="#9c7244" opacity="0.5"/>
+        <polygon points="155,70 175,35 195,70" fill="#9c7244" opacity="0.5"/>
+        <circle cx="115" cy="145" r="14" fill="#5da85c" opacity="0.45"/>
+        <circle cx="245" cy="60" r="18" fill="#5da85c" opacity="0.45"/>
+        <!-- Dotted Adventure Path -->
+        <path d="M40 150 C90 150, 85 95, 130 95 C175 95, 170 145, 220 135 C265 125, 275 75, 325 85"
+              fill="none" stroke="#c1121f" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round"/>
+        <!-- 5 Checkpoints -->
+        <circle cx="40" cy="150" r="8" fill="#ffd447" stroke="#5e3700" stroke-width="2"/>
+        <circle cx="115" cy="100" r="8" fill="#ffd447" stroke="#5e3700" stroke-width="2"/>
+        <circle cx="185" cy="130" r="8" fill="#ffd447" stroke="#5e3700" stroke-width="2"/>
+        <circle cx="255" cy="105" r="8" fill="#ffd447" stroke="#5e3700" stroke-width="2"/>
+        <!-- X Marks the Legendary Treasure -->
+        <g transform="translate(328, 86)">
+          <circle cx="0" cy="0" r="22" fill="rgba(255, 212, 71, 0.45)"/>
+          <line x1="-12" y1="-12" x2="12" y2="12" stroke="#d00000" stroke-width="5" stroke-linecap="round"/>
+          <line x1="12" y1="-12" x2="-12" y2="12" stroke="#d00000" stroke-width="5" stroke-linecap="round"/>
+        </g>
+        <text x="20" y="28" fill="#5b370d" font-size="13" font-weight="bold">LEGENDARY CAVE MAP (5/5)</text>
+        <text x="292" y="128" fill="#7c1010" font-size="12" font-weight="bold">KHO BÁU!</text>
+      </svg>
+      <button class="btn-primary" id="btn-enter-stage4">🏰 Tiến Vào Kho Báu Huyền Thoại</button>
+    </div>
+  </div>
+
+  <!-- End / Victory Modal -->
+  <div class="modal-backdrop" id="modal-victory">
+    <div class="modal-card">
+      <div style="font-size: 2.8rem;">👑🏆✨</div>
+      <h2>Chinh Phục Kho Báu Thành Công!</h2>
+      <div class="stars-display" id="end-stars">⭐⭐⭐</div>
+      <p id="end-subtitle">Nhà thám hiểm và chú chó đã tìm thấy vương miện huyền thoại!</p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="end-correct">5/5</div>
+          <div class="stat-lbl">Câu đúng</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="end-time">00:35</div>
+          <div class="stat-lbl">Thời gian</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="end-score">700</div>
+          <div class="stat-lbl">Tổng điểm</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-secondary" id="btn-replay">🔄 Chơi Lại</button>
+        <button class="btn-primary" id="btn-next-level">🚀 Level Tiếp Theo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-backdrop" id="modal-gameover">
+    <div class="modal-card">
+      <div style="font-size: 2.8rem;">💔🧭</div>
+      <h2>Hết Tim Rồi!</h2>
+      <p>Đừng nản chí! Nhà thám hiểm luôn sẵn sàng thử lại để chinh phục hang kho báu.</p>
+      <button class="btn-primary" id="btn-retry-gameover">🔄 Thử Lại Level Này</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // =========================================================================
+    // 1. QUESTION BANK (36 English Questions: Prepositions, Vocabulary, Sentences)
+    // =========================================================================
+    const QUESTION_BANK = [
+      // Prepositions (10)
+      { cat: 'Giới từ (Prepositions)', emoji: '🐱📦', text: 'Where is the cat? (Con mèo ở TRONG hộp)', speech: 'Where is the cat?', ipa: '/ɪn ðə bɒks/', options: ['in the box', 'on the box', 'under the box', 'behind the box'], answer: 0 },
+      { cat: 'Giới từ (Prepositions)', emoji: '⚽🪑', text: 'Where is the ball? (Quả bóng ở TRÊN bàn)', speech: 'Where is the ball?', ipa: '/ɒn ðə ˈteɪbl/', options: ['under the table', 'on the table', 'in the table', 'behind the table'], answer: 1 },
+      { cat: 'Giới từ (Prepositions)', emoji: '🐶🪑', text: 'Where is the dog? (Chú chó ở DƯỚI ghế)', speech: 'Where is the dog?', ipa: '/ˈʌndər ðə tʃeər/', options: ['on the chair', 'in the chair', 'under the chair', 'above the chair'], answer: 2 },
+      { cat: 'Giới từ (Prepositions)', emoji: '🐰🌳', text: 'Where is the rabbit? (Chú thỏ ở PHÍA SAU cây)', speech: 'Where is the rabbit?', ipa: '/bɪˈhaɪnd ðə triː/', options: ['in front of the tree', 'inside the tree', 'under the tree', 'behind the tree'], answer: 3 },
+      { cat: 'Giới từ (Prepositions)', emoji: '📦🍎📦', text: 'Where is the apple? (Quả táo ở GIỮA hai hộp)', speech: 'Where is the apple?', ipa: '/bɪˈtwiːn ðə ˈbɒksɪz/', options: ['between the boxes', 'under the boxes', 'on the boxes', 'behind the boxes'], answer: 0 },
+      { cat: 'Giới từ (Prepositions)', emoji: '🐦🏠', text: 'Where is the bird? (Chú chim ở PHÍA TRÊN nhà)', speech: 'Where is the bird?', ipa: '/əˈbʌv ðə haʊs/', options: ['inside the house', 'above the house', 'under the house', 'behind the house'], answer: 1 },
+      { cat: 'Giới từ (Prepositions)', emoji: '🧸🛏️', text: 'Where is the teddy bear? (Gấu bông ở CẠNH giường)', speech: 'Where is the teddy bear?', ipa: '/nekst tuː ðə bed/', options: ['under the bed', 'in the bed', 'next to the bed', 'behind the bed'], answer: 2 },
+      { cat: 'Giới từ (Prepositions)', emoji: '👦🚪', text: 'Where is the boy? (Cậu bé ở TRƯỚC cửa)', speech: 'Where is the boy?', ipa: '/ɪn frʌnt ʌv ðə dɔːr/', options: ['behind the door', 'inside the door', 'under the door', 'in front of the door'], answer: 3 },
+      { cat: 'Giới từ (Prepositions)', emoji: '🔑👜', text: 'Where are the keys? (Chìa khóa ở TRONG túi)', speech: 'Where are the keys?', ipa: '/ɪn ðə bæɡ/', options: ['in the bag', 'on the bag', 'above the bag', 'behind the bag'], answer: 0 },
+      { cat: 'Giới từ (Prepositions)', emoji: '🕰️🧱', text: 'Where is the clock? (Đồng hồ ở TRÊN tường)', speech: 'Where is the clock?', ipa: '/ɒn ðə wɔːl/', options: ['under the wall', 'on the wall', 'inside the wall', 'behind the wall'], answer: 1 },
+
+      // Vocabulary (18)
+      { cat: 'Từ vựng (Adventure)', emoji: '🧭', text: 'What is this tool? (La bàn chỉ phương hướng)', speech: 'What is this tool?', ipa: '/ˈkʌmpəs/', options: ['A compass', 'A lantern', 'A backpack', 'A helmet'], answer: 0 },
+      { cat: 'Từ vựng (Adventure)', emoji: '🗺️', text: 'What helps us find treasure? (Bản đồ kho báu)', speech: 'What helps us find treasure?', ipa: '/ˈtreʒər mæp/', options: ['A notebook', 'A treasure map', 'A calendar', 'A postcard'], answer: 1 },
+      { cat: 'Từ vựng (Adventure)', emoji: '👑', text: 'What does a king wear on his head?', speech: 'What does a king wear on his head?', ipa: '/ˈɡoʊldən kraʊn/', options: ['A scarf', 'A sandal', 'A golden crown', 'A glove'], answer: 2 },
+      { cat: 'Từ vựng (Adventure)', emoji: '🏮', text: 'What lights up the dark cave?', speech: 'What lights up the dark cave?', ipa: '/ˈlæntərn/', options: ['A pillow', 'A spoon', 'A mirror', 'A lantern'], answer: 3 },
+      { cat: 'Từ vựng (Adventure)', emoji: '🔭', text: 'What do explorers use to see far away?', speech: 'What do explorers use to see far away?', ipa: '/ˈtelɪskoʊp/', options: ['A telescope', 'A toothbrush', 'A ruler', 'A fork'], answer: 0 },
+      { cat: 'Từ vựng (Adventure)', emoji: '🎒', text: 'Where do you carry your supplies?', speech: 'Where do you carry your supplies?', ipa: '/ˈbækpæk/', options: ['In a teacup', 'In a backpack', 'In a shoe', 'In a bottle'], answer: 1 },
+      { cat: 'Từ vựng (Nature)', emoji: '🏝️', text: 'Land surrounded by water is an...', speech: 'Land surrounded by water is an...', ipa: '/ˈaɪlənd/', options: ['ocean', 'desert', 'island', 'avenue'], answer: 2 },
+      { cat: 'Từ vựng (Nature)', emoji: '🌋', text: 'What mountain erupts with hot lava?', speech: 'What mountain erupts with hot lava?', ipa: '/vɒlˈkeɪnoʊ/', options: ['A glacier', 'A waterfall', 'A meadow', 'A volcano'], answer: 3 },
+      { cat: 'Từ vựng (Nature)', emoji: '🏔️', text: 'A very high rocky landform with snow on top:', speech: 'A very high rocky landform with snow on top.', ipa: '/ˈmaʊntɪn/', options: ['A mountain', 'A valley', 'A pond', 'A bridge'], answer: 0 },
+      { cat: 'Từ vựng (Nature)', emoji: '🌲', text: 'A large area full of tall trees:', speech: 'A large area full of tall trees.', ipa: '/ˈfɒrɪst/', options: ['A beach', 'A forest', 'A stadium', 'A kitchen'], answer: 1 },
+      { cat: 'Từ vựng (Treasure)', emoji: '💎', text: 'A precious sparkling gemstone:', speech: 'A precious sparkling gemstone.', ipa: '/ˈdaɪmənd/', options: ['A pebble', 'A brick', 'A diamond', 'A leaf'], answer: 2 },
+      { cat: 'Từ vựng (Adventure)', emoji: '⚓', text: 'What keeps a pirate ship from drifting?', speech: 'What keeps a pirate ship from drifting?', ipa: '/ˈæŋkər/', options: ['A feather', 'A whistle', 'A hammer', 'An anchor'], answer: 3 },
+      { cat: 'Từ vựng (Adventure)', emoji: '🔦', text: 'A small handheld electric light:', speech: 'A small handheld electric light.', ipa: '/ˈflæʃlaɪt/', options: ['A flashlight', 'A blanket', 'A bicycle', 'A camera'], answer: 0 },
+      { cat: 'Từ vựng (Animals)', emoji: '🦉', text: 'Which wise bird stays awake at night?', speech: 'Which wise bird stays awake at night?', ipa: '/aʊl/', options: ['A penguin', 'An owl', 'A flamingo', 'A duck'], answer: 1 },
+      { cat: 'Từ vựng (Animals)', emoji: '🦊', text: 'An orange wild animal with a bushy tail:', speech: 'An orange wild animal with a bushy tail.', ipa: '/fɒks/', options: ['A dolphin', 'A camel', 'A fox', 'A koala'], answer: 2 },
+      { cat: 'Từ vựng (Animals)', emoji: '🐢', text: 'A slow animal carrying a hard shell:', speech: 'A slow animal carrying a hard shell.', ipa: '/ˈtɜːrtl/', options: ['A cheetah', 'A parrot', 'A kangaroo', 'A turtle'], answer: 3 },
+      { cat: 'Từ vựng (Animals)', emoji: '🦋', text: 'A colorful insect with beautiful wings:', speech: 'A colorful insect with beautiful wings.', ipa: '/ˈbʌtərflaɪ/', options: ['A butterfly', 'A spider', 'An ant', 'A beetle'], answer: 0 },
+      { cat: 'Từ vựng (Nature)', emoji: '🌈', text: 'Seven bright colors in the sky after rain:', speech: 'Seven bright colors in the sky after rain.', ipa: '/ˈreɪnboʊ/', options: ['A thunder', 'A rainbow', 'A shadow', 'A snowflake'], answer: 1 },
+
+      // Sentence Patterns (8)
+      { cat: 'Mẫu câu (Sentences)', emoji: '☀️', text: "What's the weather like today?", speech: "What's the weather like today?", ipa: '/ɪts ˈsʌni/', options: ["It's sunny.", "It's snowy.", "It's rainy.", "It's stormy."], answer: 0 },
+      { cat: 'Mẫu câu (Sentences)', emoji: '😄', text: 'How does the explorer feel?', speech: 'How does the explorer feel?', ipa: '/hiː ɪz ˈhæpi/', options: ['He is angry.', 'He is happy.', 'He is sleepy.', 'He is bored.'], answer: 1 },
+      { cat: 'Mẫu câu (Sentences)', emoji: '🦅', text: 'What can the eagle do high in the sky?', speech: 'What can the eagle do high in the sky?', ipa: '/ɪt kæn flaɪ/', options: ['It can drive.', 'It can bake.', 'It can fly.', 'It can read.'], answer: 2 },
+      { cat: 'Mẫu câu (Sentences)', emoji: '🕒', text: 'What time is it? (3 giờ đúng)', speech: 'What time is it?', ipa: '/ɪts θriː əˈklɒk/', options: ["It's six o'clock.", "It's nine o'clock.", "It's twelve o'clock.", "It's three o'clock."], answer: 3 },
+      { cat: 'Mẫu câu (Sentences)', emoji: '🐶💤', text: 'What is the puppy doing right now?', speech: 'What is the puppy doing right now?', ipa: '/ɪt ɪz ˈsliːpɪŋ/', options: ['It is sleeping.', 'It is swimming.', 'It is painting.', 'It is climbing.'], answer: 0 },
+      { cat: 'Mẫu câu (Sentences)', emoji: '🐳', text: 'Which giant animal lives in the ocean?', speech: 'Which giant animal lives in the ocean?', ipa: '/ə weɪl/', options: ['A giraffe', 'A whale', 'A zebra', 'A monkey'], answer: 1 },
+      { cat: 'Mẫu câu (Sentences)', emoji: '🔐', text: 'What do you need to unlock a treasure chest?', speech: 'What do you need to unlock a treasure chest?', ipa: '/ə ˈɡoʊldən kiː/', options: ['A paper hat', 'A glass spoon', 'A golden key', 'A rubber ball'], answer: 2 },
+      { cat: 'Mẫu câu (Sentences)', emoji: '❇️', text: 'What color is an emerald gemstone?', speech: 'What color is an emerald gemstone?', ipa: '/ɡriːn/', options: ['Orange', 'Purple', 'Pink', 'Green'], answer: 3 }
+    ];
+
+    // =========================================================================
+    // 2. SOUND ENGINE (Web Audio API + SpeechSynthesis)
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.speaking = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted && window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+        }
+        return this.muted;
+      }
+
+      _tone(freq, type, startOffset, duration, vol = 0.16, slideTo = null) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime + startOffset;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      playSelect() {
+        this.init();
+        this._tone(580, 'triangle', 0, 0.09, 0.11, 760);
+      }
+
+      playOpenSparkle() {
+        this.init();
+        // Chest creak/pop + ascending magical sparkle arpeggio
+        this._tone(220, 'triangle', 0, 0.14, 0.15, 440);
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+        notes.forEach((n, i) => {
+          this._tone(n, 'sine', 0.07 + i * 0.065, 0.36, 0.13);
+          this._tone(n * 2, 'triangle', 0.09 + i * 0.065, 0.22, 0.045);
+        });
+      }
+
+      playWrong() {
+        this.init();
+        this._tone(210, 'sawtooth', 0, 0.18, 0.12, 145);
+        this._tone(160, 'sawtooth', 0.14, 0.25, 0.12, 105);
+      }
+
+      playMapComplete() {
+        this.init();
+        const notes = [392.0, 493.88, 587.33, 783.99, 987.77];
+        notes.forEach((n, i) => {
+          this._tone(n, 'triangle', i * 0.09, 0.45, 0.15);
+        });
+      }
+
+      playVictory() {
+        this.init();
+        const fanfare = [
+          [523.25, 0, 0.16],
+          [659.25, 0.12, 0.16],
+          [783.99, 0.24, 0.16],
+          [1046.5, 0.38, 0.55],
+          [783.99, 0.58, 0.15],
+          [1046.5, 0.72, 0.8]
+        ];
+        fanfare.forEach(([f, t, d]) => {
+          this._tone(f, 'triangle', t, d, 0.18);
+          this._tone(f * 1.5, 'sine', t + 0.02, d * 0.8, 0.06);
+        });
+      }
+
+      speak(text, onStart, onEnd) {
+        if (this.muted || !('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'en-US';
+          utter.rate = 0.92;
+          utter.pitch = 1.04;
+          const voices = window.speechSynthesis.getVoices();
+          const enVoice = voices.find(v => v.lang.startsWith('en-US')) || voices.find(v => v.lang.startsWith('en'));
+          if (enVoice) utter.voice = enVoice;
+          utter.onstart = () => { if (onStart) onStart(); };
+          utter.onend = () => { if (onEnd) onEnd(); };
+          utter.onerror = () => { if (onEnd) onEnd(); };
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          if (onEnd) onEnd();
+        }
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // =========================================================================
+    // 3. THREE.JS 3D SCENE SETUP
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x1b1536, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 140);
+    const defaultCamPos = new THREE.Vector3(0.4, 3.6, 10.2);
+    const defaultCamLook = new THREE.Vector3(0.5, 1.05, -0.3);
+    camera.position.copy(defaultCamPos);
+    camera.lookAt(defaultCamLook);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    // Procedural Textures (No external image files!)
+    function createSparkleTexture() {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.25, 'rgba(255,240,180,0.9)');
+      g.addColorStop(0.6, 'rgba(255,190,60,0.35)');
+      g.addColorStop(1, 'rgba(255,180,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createLetterBadgeTexture(letter) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1b1d36';
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 112, 112, 22);
+      ctx.fill();
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#ffd447';
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffd447';
+      ctx.font = 'bold 72px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(letter, 64, 68);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const sparkleTexture = createSparkleTexture();
+
+    // =========================================================================
+    // 4. SKY / CAVE SHADER MATERIAL
+    // =========================================================================
+    const skyUniforms = {
+      uTime: { value: 0 }
+    };
+
+    const skyCaveMat = new THREE.ShaderMaterial({
+      uniforms: skyUniforms,
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader: `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec3 vWorldPos;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+
+        void main() {
+          vec3 dir = normalize(vWorldPos);
+          float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
+
+          // Bright adventure cave palette: warm cavern violet-blue -> teal skylight -> warm amber horizon
+          vec3 deepFloor = vec3(0.08, 0.06, 0.16);
+          vec3 midCave = vec3(0.16, 0.12, 0.30);
+          vec3 skylight = vec3(0.22, 0.38, 0.52);
+          vec3 warmGlow = vec3(0.42, 0.25, 0.22);
+
+          vec3 col = mix(deepFloor, midCave, smoothstep(0.2, 0.55, h));
+          col = mix(col, skylight, smoothstep(0.55, 0.95, h));
+
+          // Sunbeam / cave opening glow near upper back
+          float beam = pow(max(0.0, dot(dir, normalize(vec3(0.1, 0.72, -0.68)))), 5.0);
+          col += vec3(0.45, 0.35, 0.18) * beam;
+          col = mix(col, warmGlow, 0.18 * (1.0 - abs(dir.y)));
+
+          // Subtle twinkling cave mineral sparkles high up
+          vec2 grid = floor(dir.xz * 28.0 + dir.y * 14.0);
+          float star = hash(grid);
+          if (star > 0.975 && dir.y > 0.1) {
+            float twinkle = 0.5 + 0.5 * sin(uTime * 3.0 + star * 60.0);
+            col += vec3(0.85, 0.72, 1.0) * twinkle * 0.65;
+          }
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+
+    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(75, 32, 24), skyCaveMat);
+    scene.add(skyDome);
+
+    // =========================================================================
+    // 5. LIGHTING (Warm Adventure Cave + Rim Lights)
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight(0xaad4ff, 0x3b2d4a, 0.85);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffe4b5, 1.35);
+    dirLight.position.set(5, 12, 7);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 35;
+    dirLight.shadow.camera.left = -12;
+    dirLight.shadow.camera.right = 12;
+    dirLight.shadow.camera.top = 10;
+    dirLight.shadow.camera.bottom = -8;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    const fillLight = new THREE.DirectionalLight(0x8a6cff, 0.55);
+    fillLight.position.set(-8, 5, -6);
+    scene.add(fillLight);
+
+    // =========================================================================
+    // 6. CAVE ENVIRONMENT (Stone Floor, Lush Grass Carpet, Walls, Lanterns, Crystals)
+    // =========================================================================
+    const envGroup = new THREE.Group();
+    scene.add(envGroup);
+
+    // Stone floor
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x4b4c63, roughness: 0.88, metalness: 0.08 });
+    const floor = new THREE.Mesh(new THREE.CylinderGeometry(16, 17, 1.2, 36), stoneMat);
+    floor.position.y = -0.6;
+    floor.receiveShadow = true;
+    envGroup.add(floor);
+
+    // Lush Green Grass Carpet Patches ("thảm cỏ xanh")
+    const grassMat = new THREE.MeshStandardMaterial({ color: 0x38b058, roughness: 0.82, metalness: 0.02 });
+    const grassLightMat = new THREE.MeshStandardMaterial({ color: 0x52cc6b, roughness: 0.78 });
+
+    const grassPatchConfigs = [
+      { x: -4.2, z: 1.5, rx: 3.1, rz: 2.5 },
+      { x: 1.2, z: -0.2, rx: 5.5, rz: 2.3 },
+      { x: 0.5, z: -4.5, rx: 3.8, rz: 2.2 }
+    ];
+    grassPatchConfigs.forEach(cfg => {
+      const gMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.05, 0.14, 24), grassMat);
+      gMesh.scale.set(cfg.rx, 1, cfg.rz);
+      gMesh.position.set(cfg.x, 0.02, cfg.z);
+      gMesh.receiveShadow = true;
+      envGroup.add(gMesh);
+    });
+
+    // Small 3D grass tufts for lively texture
+    const tuftGeo = new THREE.ConeGeometry(0.07, 0.28, 5);
+    for (let i = 0; i < 42; i++) {
+      const tuft = new THREE.Mesh(tuftGeo, i % 2 === 0 ? grassLightMat : grassMat);
+      const angle = Math.random() * Math.PI * 2;
+      const rad = 1.2 + Math.random() * 6.5;
+      tuft.position.set(Math.cos(angle) * rad - 0.5, 0.15, Math.sin(angle) * rad * 0.55);
+      tuft.rotation.set((Math.random() - 0.5) * 0.3, Math.random() * Math.PI, (Math.random() - 0.5) * 0.3);
+      tuft.castShadow = true;
+      envGroup.add(tuft);
+    }
+
+    // Cave Stone Walls & Arches
+    const wallRockMat = new THREE.MeshStandardMaterial({ color: 0x52526e, roughness: 0.92, flatShading: true });
+    const darkRockMat = new THREE.MeshStandardMaterial({ color: 0x3c3c55, roughness: 0.94, flatShading: true });
+
+    const rockGeo = new THREE.DodecahedronGeometry(1, 1);
+    for (let i = 0; i < 26; i++) {
+      const t = (i / 25) * Math.PI * 1.25 - Math.PI * 0.125; // semicircle behind scene
+      const r = 10.5 + Math.sin(i * 2.7) * 1.4;
+      const rock = new THREE.Mesh(rockGeo, i % 2 === 0 ? wallRockMat : darkRockMat);
+      const scaleH = 2.2 + Math.abs(Math.sin(i * 1.9)) * 3.4;
+      const scaleW = 1.6 + Math.abs(Math.cos(i * 1.3)) * 1.5;
+      rock.scale.set(scaleW, scaleH, scaleW);
+      rock.position.set(Math.cos(t) * r, scaleH * 0.6 - 0.5, -Math.sin(t) * r + 1.5);
+      rock.rotation.set(Math.random() * 0.4, Math.random() * Math.PI, Math.random() * 0.4);
+      rock.castShadow = true;
+      rock.receiveShadow = true;
+      envGroup.add(rock);
+    }
+
+    // Overhead Cave Arch Rocks & Stalactites
+    const stalactiteGeo = new THREE.ConeGeometry(0.45, 1.9, 6);
+    for (let i = 0; i < 12; i++) {
+      const s = new THREE.Mesh(stalactiteGeo, darkRockMat);
+      s.position.set(-8 + i * 1.5, 6.8 + Math.sin(i) * 0.7, -7.2 + (i % 3) * 0.9);
+      s.rotation.x = Math.PI;
+      s.scale.set(1, 0.8 + Math.random() * 0.8, 1);
+      envGroup.add(s);
+    }
+
+    // Purple Glowing Crystals ("tinh thể pha lê tím")
+    const crystalMat = new THREE.MeshStandardMaterial({
+      color: 0xa855f7,
+      emissive: 0x6b21a8,
+      emissiveIntensity: 0.95,
+      roughness: 0.15,
+      metalness: 0.25,
+      flatShading: true
+    });
+
+    function createCrystalCluster(x, y, z, scale = 1) {
+      const cluster = new THREE.Group();
+      const shards = [
+        { pos: [0, 0.65, 0], rot: [0.05, 0.2, 0.08], s: [0.35, 1.4, 0.35] },
+        { pos: [-0.32, 0.42, 0.15], rot: [0.25, 0.5, 0.45], s: [0.24, 0.95, 0.24] },
+        { pos: [0.3, 0.45, -0.12], rot: [-0.2, -0.3, -0.4], s: [0.26, 1.05, 0.26] },
+        { pos: [0.1, 0.3, 0.3], rot: [0.4, 0.1, -0.15], s: [0.2, 0.75, 0.2] }
+      ];
+      shards.forEach(sh => {
+        const mesh = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 6), crystalMat);
+        mesh.position.set(...sh.pos);
+        mesh.rotation.set(...sh.rot);
+        mesh.scale.set(...sh.s);
+        mesh.castShadow = true;
+        cluster.add(mesh);
+      });
+      cluster.position.set(x, y, z);
+      cluster.scale.setScalar(scale);
+      envGroup.add(cluster);
+      return cluster;
+    }
+
+    createCrystalCluster(-7.2, 0, -2.5, 1.15);
+    createCrystalCluster(-6.0, 0, -5.8, 1.35);
+    createCrystalCluster(7.3, 0, -2.0, 1.2);
+    createCrystalCluster(5.8, 0, -6.0, 1.4);
+    createCrystalCluster(0.4, 0, -8.2, 1.5);
+
+    const purpleAccentL = new THREE.PointLight(0xa855f7, 2.8, 9);
+    purpleAccentL.position.set(-6.2, 1.8, -3.5);
+    envGroup.add(purpleAccentL);
+
+    const purpleAccentR = new THREE.PointLight(0xa855f7, 2.8, 9);
+    purpleAccentR.position.set(6.4, 1.8, -3.0);
+    envGroup.add(purpleAccentR);
+
+    // Warm Glowing Golden Lanterns ("đèn lồng vàng tỏa sáng ấm")
+    const lanternLights = [];
+    const lanternGroupList = [];
+
+    function createLanternPost(x, z) {
+      const post = new THREE.Group();
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.85 });
+      const goldTrim = new THREE.MeshStandardMaterial({ color: 0xe6b422, metalness: 0.75, roughness: 0.3 });
+      const glowMat = new THREE.MeshStandardMaterial({
+        color: 0xfff1a8,
+        emissive: 0xffaa22,
+        emissiveIntensity: 2.2,
+        roughness: 0.2
+      });
+
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 2.7, 8), woodMat);
+      pole.position.y = 1.35;
+      pole.castShadow = true;
+      post.add(pole);
+
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.08, 0.08), woodMat);
+      arm.position.set(0.28, 2.6, 0);
+      post.add(arm);
+
+      const lantern = new THREE.Group();
+      lantern.position.set(0.54, 2.22, 0);
+
+      const capTop = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.16, 6), goldTrim);
+      capTop.position.y = 0.24;
+      lantern.add(capTop);
+
+      const glassCore = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.34, 8), glowMat);
+      lantern.add(glassCore);
+
+      const capBot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.08, 6), goldTrim);
+      capBot.position.y = -0.2;
+      lantern.add(capBot);
+
+      const pLight = new THREE.PointLight(0xffb347, 4.5, 11, 1.6);
+      pLight.position.set(0, 0, 0);
+      lantern.add(pLight);
+
+      post.add(lantern);
+      post.position.set(x, 0, z);
+      envGroup.add(post);
+
+      lanternLights.push(pLight);
+      lanternGroupList.push(lantern);
+    }
+
+    createLanternPost(-6.5, 2.6);
+    createLanternPost(-3.4, -3.6);
+    createLanternPost(4.8, -3.5);
+    createLanternPost(6.8, 2.3);
+
+    // Ambient Floating Cave Fireflies / Gold Dust
+    const ambientCount = 80;
+    const ambientGeo = new THREE.BufferGeometry();
+    const ambientPos = new Float32Array(ambientCount * 3);
+    const ambientColors = new Float32Array(ambientCount * 3);
+    for (let i = 0; i < ambientCount; i++) {
+      ambientPos[i * 3] = (Math.random() - 0.5) * 16;
+      ambientPos[i * 3 + 1] = 0.4 + Math.random() * 5.2;
+      ambientPos[i * 3 + 2] = (Math.random() - 0.5) * 12 - 1.5;
+      const isGold = i % 3 !== 0;
+      ambientColors[i * 3] = isGold ? 1.0 : 0.72;
+      ambientColors[i * 3 + 1] = isGold ? 0.85 : 0.45;
+      ambientColors[i * 3 + 2] = isGold ? 0.35 : 1.0;
+    }
+    ambientGeo.setAttribute('position', new THREE.BufferAttribute(ambientPos, 3));
+    ambientGeo.setAttribute('color', new THREE.BufferAttribute(ambientColors, 3));
+    const ambientDust = new THREE.Points(
+      ambientGeo,
+      new THREE.PointsMaterial({
+        size: 0.22,
+        map: sparkleTexture,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    scene.add(ambientDust);
+
+    // =========================================================================
+    // 7. 3D EXPLORER WITH GOLDEN LAUREL WREATH + COMPANION DOG
+    // =========================================================================
+    function createExplorer() {
+      const root = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xffcfa8, roughness: 0.6 });
+      const tunicMat = new THREE.MeshStandardMaterial({ color: 0x2a9d8f, roughness: 0.7 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x8d6e4c, roughness: 0.8 });
+      const bootMat = new THREE.MeshStandardMaterial({ color: 0x4a2e1b, roughness: 0.75 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x4e3120, roughness: 0.8 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd447, metalness: 0.82, roughness: 0.22, emissive: 0x553800, emissiveIntensity: 0.25 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e1e2c, roughness: 0.4 });
+
+      // Boots & Legs
+      [-0.16, 0.16].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.55, 10), pantsMat);
+        leg.position.set(lx, 0.38, 0);
+        leg.castShadow = true;
+        root.add(leg);
+
+        const boot = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.26), bootMat);
+        boot.position.set(lx, 0.08, 0.04);
+        boot.castShadow = true;
+        root.add(boot);
+      });
+
+      // Body Group (for idle breathing)
+      const upperBody = new THREE.Group();
+      upperBody.position.y = 0.65;
+      root.add(upperBody);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.66, 12), tunicMat);
+      torso.position.y = 0.33;
+      torso.castShadow = true;
+      upperBody.add(torso);
+
+      // Belt & Buckle
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.1, 12), bootMat);
+      belt.position.y = 0.15;
+      upperBody.add(belt);
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.05), goldMat);
+      buckle.position.set(0, 0.15, 0.28);
+      upperBody.add(buckle);
+
+      // Adventure Backpack
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.46, 0.24), bootMat);
+      pack.position.set(0, 0.36, -0.28);
+      pack.castShadow = true;
+      upperBody.add(pack);
+
+      // Arms
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-0.34, 0.56, 0);
+      const lArmMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.46, 8), tunicMat);
+      lArmMesh.position.y = -0.2;
+      lArmMesh.castShadow = true;
+      leftArm.add(lArmMesh);
+      const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), skinMat);
+      lHand.position.y = -0.44;
+      leftArm.add(lHand);
+      leftArm.rotation.z = 0.22;
+      upperBody.add(leftArm);
+
+      const rightArm = new THREE.Group();
+      rightArm.position.set(0.34, 0.56, 0);
+      const rArmMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.46, 8), tunicMat);
+      rArmMesh.position.y = -0.2;
+      rArmMesh.castShadow = true;
+      rightArm.add(rArmMesh);
+      const rHand = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), skinMat);
+      rHand.position.y = -0.44;
+      rightArm.add(rHand);
+      rightArm.rotation.z = -0.22;
+      upperBody.add(rightArm);
+
+      // Head + Golden Laurel Wreath ("đội vòng nguyệt quế")
+      const headGroup = new THREE.Group();
+      headGroup.position.y = 0.9;
+      upperBody.add(headGroup);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 16), skinMat);
+      head.castShadow = true;
+      headGroup.add(head);
+
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.295, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+      hair.rotation.x = -0.2;
+      headGroup.add(hair);
+
+      // Eyes
+      [-0.1, 0.1].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), darkMat);
+        eye.position.set(ex, 0.02, 0.25);
+        headGroup.add(eye);
+      });
+
+      // Golden Laurel Wreath Crown around forehead
+      const wreathGroup = new THREE.Group();
+      wreathGroup.position.set(0, 0.14, 0);
+      wreathGroup.rotation.x = -0.18;
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.295, 0.025, 8, 24), goldMat);
+      band.rotation.x = Math.PI / 2;
+      wreathGroup.add(band);
+
+      const leafGeo = new THREE.SphereGeometry(0.065, 8, 8);
+      for (let i = 0; i < 12; i++) {
+        const angle = (i / 12) * Math.PI * 2;
+        if (Math.abs(Math.sin(angle)) < 0.25 && Math.cos(angle) > 0) continue; // slight open front gap
+        const leaf = new THREE.Mesh(leafGeo, goldMat);
+        leaf.scale.set(0.55, 1.25, 0.28);
+        leaf.position.set(Math.sin(angle) * 0.31, 0.03, Math.cos(angle) * 0.31);
+        leaf.rotation.y = angle;
+        leaf.rotation.z = 0.55;
+        wreathGroup.add(leaf);
+      }
+      headGroup.add(wreathGroup);
+
+      root.position.set(-5.0, 0, 1.55);
+      root.rotation.y = 0.58;
+      scene.add(root);
+
+      return { root, upperBody, leftArm, rightArm, headGroup, jumpTime: 0 };
+    }
+
+    function createDog() {
+      const dog = new THREE.Group();
+      const furMat = new THREE.MeshStandardMaterial({ color: 0xe6a15c, roughness: 0.72 });
+      const creamMat = new THREE.MeshStandardMaterial({ color: 0xffe4b8, roughness: 0.75 });
+      const earMat = new THREE.MeshStandardMaterial({ color: 0xa65e2e, roughness: 0.78 });
+      const collarMat = new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.5 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1b1b24, roughness: 0.3 });
+
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.34, 8, 12), furMat);
+      body.rotation.x = Math.PI / 2;
+      body.position.set(0, 0.32, 0);
+      body.castShadow = true;
+      dog.add(body);
+
+      // 4 legs
+      [[-0.11, 0.16], [0.11, 0.16], [-0.11, -0.16], [0.11, -0.16]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.26, 8), furMat);
+        leg.position.set(lx, 0.13, lz);
+        leg.castShadow = true;
+        dog.add(leg);
+      });
+
+      // Collar
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.03, 8, 16), collarMat);
+      collar.position.set(0, 0.44, 0.2);
+      collar.rotation.x = Math.PI / 2.4;
+      dog.add(collar);
+
+      // Head
+      const head = new THREE.Group();
+      head.position.set(0, 0.56, 0.28);
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 14), furMat);
+      skull.castShadow = true;
+      head.add(skull);
+
+      const snout = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), creamMat);
+      snout.scale.set(1, 0.8, 1.15);
+      snout.position.set(0, -0.04, 0.16);
+      head.add(snout);
+
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), darkMat);
+      nose.position.set(0, -0.01, 0.26);
+      head.add(nose);
+
+      [-0.08, 0.08].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), darkMat);
+        eye.position.set(ex, 0.05, 0.16);
+        head.add(eye);
+      });
+
+      [-0.17, 0.17].forEach((ex, idx) => {
+        const ear = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.18, 0.1), earMat);
+        ear.position.set(ex, 0.02, -0.02);
+        ear.rotation.z = idx === 0 ? 0.25 : -0.25;
+        head.add(ear);
+      });
+      dog.add(head);
+
+      // Wagging Tail
+      const tailPivot = new THREE.Group();
+      tailPivot.position.set(0, 0.38, -0.26);
+      const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.26, 8), furMat);
+      tail.position.set(0, 0.1, -0.08);
+      tail.rotation.x = -0.65;
+      tailPivot.add(tail);
+      dog.add(tailPivot);
+
+      dog.position.set(-3.95, 0, 2.25);
+      dog.rotation.y = 0.45;
+      scene.add(dog);
+
+      return { root: dog, head, tailPivot, happyTime: 0 };
+    }
+
+    const explorer = createExplorer();
+    const dog = createDog();
+
+    // =========================================================================
+    // 8. 4 3D TREASURE CHESTS ON PEDESTALS (A, B, C, D)
+    // =========================================================================
+    const chestsGroup = new THREE.Group();
+    scene.add(chestsGroup);
+
+    const chestConfigs = [
+      { letter: 'A', x: -1.75, z: 0.45 },
+      { letter: 'B', x: 0.45, z: -0.25 },
+      { letter: 'C', x: 2.65, z: -0.25 },
+      { letter: 'D', x: 4.85, z: 0.45 }
+    ];
+
+    const chestObjects = [];
+    const interactiveMeshes = [];
+
+    function createChest(index, cfg) {
+      const root = new THREE.Group();
+      root.position.set(cfg.x, 0, cfg.z);
+      root.rotation.y = -0.12 + (1.5 - index) * 0.08;
+      root.userData.chestIndex = index;
+
+      // Pedestal
+      const pedMat = new THREE.MeshStandardMaterial({ color: 0x626582, roughness: 0.85, flatShading: true });
+      const pedBase = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.98, 0.26, 8), pedMat);
+      pedBase.position.y = 0.13;
+      pedBase.receiveShadow = true;
+      pedBase.castShadow = true;
+      root.add(pedBase);
+
+      const pedCol = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.76, 0.56, 8), pedMat);
+      pedCol.position.y = 0.52;
+      pedCol.receiveShadow = true;
+      pedCol.castShadow = true;
+      root.add(pedCol);
+
+      const pedTop = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.74, 0.16, 8), pedMat);
+      pedTop.position.y = 0.86;
+      pedTop.receiveShadow = true;
+      pedTop.castShadow = true;
+      root.add(pedTop);
+
+      // Front Letter Badge on Pedestal
+      const badgeGeo = new THREE.PlaneGeometry(0.46, 0.46);
+      const badgeMat = new THREE.MeshBasicMaterial({ map: createLetterBadgeTexture(cfg.letter) });
+      const badge = new THREE.Mesh(badgeGeo, badgeMat);
+      badge.position.set(0, 0.52, 0.76);
+      root.add(badge);
+
+      // Selection Highlight Ring
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xffd447,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.0
+      });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.9, 28), ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.95;
+      root.add(ring);
+
+      // Chest Body Group (for shake / bounce animation)
+      const chestHolder = new THREE.Group();
+      chestHolder.position.y = 0.94;
+      root.add(chestHolder);
+
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x80461b, roughness: 0.65, metalness: 0.1 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xffcb3c, roughness: 0.25, metalness: 0.85 });
+
+      const baseBox = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.52, 0.82), woodMat);
+      baseBox.position.y = 0.26;
+      baseBox.castShadow = true;
+      baseBox.receiveShadow = true;
+      chestHolder.add(baseBox);
+
+      // Gold Bands on Base
+      [-0.42, 0.42].forEach(bx => {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.54, 0.86), goldMat);
+        band.position.set(bx, 0.26, 0);
+        chestHolder.add(band);
+      });
+
+      // Gold Lock Plate
+      const lock = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.08), goldMat);
+      lock.position.set(0, 0.44, 0.43);
+      chestHolder.add(lock);
+
+      // Inner Gold Glow Core (visible when lid opens)
+      const innerGlowMat = new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.0 });
+      const innerGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.68), innerGlowMat);
+      innerGlow.rotation.x = -Math.PI / 2;
+      innerGlow.position.y = 0.53;
+      chestHolder.add(innerGlow);
+
+      const chestLight = new THREE.PointLight(0xffd447, 0, 5);
+      chestLight.position.set(0, 0.85, 0.1);
+      chestHolder.add(chestLight);
+
+      // Hinged Lid Group
+      const lidPivot = new THREE.Group();
+      lidPivot.position.set(0, 0.52, -0.41);
+      chestHolder.add(lidPivot);
+
+      const lidDome = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.41, 0.41, 1.18, 16, 1, false, 0, Math.PI),
+        woodMat
+      );
+      lidDome.rotation.z = Math.PI / 2;
+      lidDome.position.set(0, 0, 0.41);
+      lidDome.castShadow = true;
+      lidPivot.add(lidDome);
+
+      [-0.42, 0.42].forEach(bx => {
+        const lidBand = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.43, 0.43, 0.09, 16, 1, false, 0, Math.PI),
+          goldMat
+        );
+        lidBand.rotation.z = Math.PI / 2;
+        lidBand.position.set(bx, 0, 0.41);
+        lidPivot.add(lidBand);
+      });
+
+      // Collect all meshes for raycasting
+      root.traverse(obj => {
+        if (obj.isMesh) {
+          obj.userData.chestIndex = index;
+          interactiveMeshes.push(obj);
+        }
+      });
+
+      chestsGroup.add(root);
+      chestObjects.push({
+        index,
+        letter: cfg.letter,
+        root,
+        chestHolder,
+        lidPivot,
+        ringMat,
+        innerGlowMat,
+        chestLight,
+        woodMat,
+        goldMat,
+        openTarget: 0,
+        openProgress: 0,
+        shakeTimer: 0,
+        wrongDisabled: false,
+        hovered: false
+      });
+    }
+
+    chestConfigs.forEach((cfg, idx) => createChest(idx, cfg));
+
+    // =========================================================================
+    // 9. STAGE 4 GIANT LEGENDARY CHEST & CROWN
+    // =========================================================================
+    const legendaryGroup = new THREE.Group();
+    legendaryGroup.position.set(0.6, -5.0, -0.4); // hidden underground until Stage 4
+    legendaryGroup.visible = false;
+    scene.add(legendaryGroup);
+
+    const legPedMat = new THREE.MeshStandardMaterial({ color: 0x564878, roughness: 0.7, flatShading: true });
+    const legGoldMat = new THREE.MeshStandardMaterial({ color: 0xffd447, metalness: 0.88, roughness: 0.18, emissive: 0x664400, emissiveIntensity: 0.3 });
+    const legWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c2b6e, roughness: 0.45, metalness: 0.2 });
+
+    const legStep1 = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.9, 0.4, 12), legPedMat);
+    legStep1.position.y = 0.2;
+    legStep1.receiveShadow = true;
+    legendaryGroup.add(legStep1);
+
+    const legStep2 = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.25, 0.5, 12), legPedMat);
+    legStep2.position.y = 0.65;
+    legStep2.receiveShadow = true;
+    legendaryGroup.add(legStep2);
+
+    const legAuraRing = new THREE.Mesh(
+      new THREE.RingGeometry(1.7, 2.05, 36),
+      new THREE.MeshBasicMaterial({ color: 0xffd447, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+    );
+    legAuraRing.rotation.x = -Math.PI / 2;
+    legAuraRing.position.y = 0.92;
+    legendaryGroup.add(legAuraRing);
+
+    const legChestHolder = new THREE.Group();
+    legChestHolder.position.y = 0.9;
+    legendaryGroup.add(legChestHolder);
+
+    const legBox = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.1, 1.65), legWoodMat);
+    legBox.position.y = 0.55;
+    legBox.castShadow = true;
+    legChestHolder.add(legBox);
+
+    [-0.85, 0, 0.85].forEach(bx => {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.14, 1.72), legGoldMat);
+      band.position.set(bx, 0.55, 0);
+      legChestHolder.add(band);
+    });
+
+    const legLock = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.14), legGoldMat);
+    legLock.position.set(0, 0.9, 0.86);
+    legChestHolder.add(legLock);
+
+    const legLight = new THREE.PointLight(0xffd447, 3.5, 12);
+    legLight.position.set(0, 1.8, 0.3);
+    legChestHolder.add(legLight);
+
+    const legLidPivot = new THREE.Group();
+    legLidPivot.position.set(0, 1.1, -0.82);
+    legChestHolder.add(legLidPivot);
+
+    const legDome = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.82, 0.82, 2.4, 18, 1, false, 0, Math.PI),
+      legWoodMat
+    );
+    legDome.rotation.z = Math.PI / 2;
+    legDome.position.set(0, 0, 0.82);
+    legDome.castShadow = true;
+    legLidPivot.add(legDome);
+
+    [-0.85, 0, 0.85].forEach(bx => {
+      const lband = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.85, 0.85, 0.18, 18, 1, false, 0, Math.PI),
+        legGoldMat
+      );
+      lband.rotation.z = Math.PI / 2;
+      lband.position.set(bx, 0, 0.82);
+      legLidPivot.add(lband);
+    });
+
+    // 3D Royal Crown inside Legendary Chest
+    const crownGroup = new THREE.Group();
+    crownGroup.position.set(0, 0.7, 0);
+    crownGroup.visible = false;
+    const crownBase = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.38, 0.28, 12), legGoldMat);
+    crownGroup.add(crownBase);
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2;
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.3, 6), legGoldMat);
+      spike.position.set(Math.cos(ang) * 0.36, 0.26, Math.sin(ang) * 0.36);
+      crownGroup.add(spike);
+
+      const gemColor = i % 2 === 0 ? 0xff2a6d : 0x00f5d4;
+      const gem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.08, 0),
+        new THREE.MeshStandardMaterial({ color: gemColor, emissive: gemColor, emissiveIntensity: 0.7, roughness: 0.1 })
+      );
+      gem.position.set(Math.cos(ang) * 0.43, 0.04, Math.sin(ang) * 0.43);
+      crownGroup.add(gem);
+    }
+    legChestHolder.add(crownGroup);
+
+    const legendaryMeshes = [];
+    legendaryGroup.traverse(obj => {
+      if (obj.isMesh) {
+        obj.userData.isLegendary = true;
+        legendaryMeshes.push(obj);
+      }
+    });
+
+    // =========================================================================
+    // 10. 3D LOOT FLYERS & SPARKLE PARTICLE SYSTEM
+    // =========================================================================
+    const activeLootItems = [];
+    const particleSystems = [];
+
+    function spawnSparkleBurst(origin, colorHex = 0xffd447, count = 65, speedScale = 1) {
+      const geo = new THREE.BufferGeometry();
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      const velocities = [];
+      const baseColor = new THREE.Color(colorHex);
+
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = origin.x;
+        positions[i * 3 + 1] = origin.y;
+        positions[i * 3 + 2] = origin.z;
+
+        const c = baseColor.clone().offsetHSL((Math.random() - 0.5) * 0.12, 0, (Math.random() - 0.3) * 0.2);
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+
+        const theta = Math.random() * Math.PI * 2;
+        const speed = (1.2 + Math.random() * 3.2) * speedScale;
+        velocities.push(new THREE.Vector3(
+          Math.cos(theta) * speed,
+          (2.2 + Math.random() * 3.5) * speedScale,
+          Math.sin(theta) * speed
+        ));
+      }
+
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.34 * speedScale,
+        map: sparkleTexture,
+        vertexColors: true,
+        transparent: true,
+        opacity: 1.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      const points = new THREE.Points(geo, mat);
+      scene.add(points);
+      particleSystems.push({ points, velocities, life: 0, maxLife: 1.45 });
+    }
+
+    function createGoldKeyMesh() {
+      const keyG = new THREE.Group();
+      const kMat = new THREE.MeshStandardMaterial({ color: 0xffd447, metalness: 0.85, roughness: 0.2, emissive: 0x553300, emissiveIntensity: 0.4 });
+      const bow = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 8, 16), kMat);
+      bow.position.y = 0.22;
+      keyG.add(bow);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.36, 8), kMat);
+      shaft.position.y = -0.06;
+      keyG.add(shaft);
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.06, 0.04), kMat);
+      tooth.position.set(0.06, -0.19, 0);
+      keyG.add(tooth);
+      return keyG;
+    }
+
+    function spawnChestLoot(worldOrigin, countScale = 1) {
+      const diamondMat = new THREE.MeshStandardMaterial({
+        color: 0x48cae4,
+        emissive: 0x0096c7,
+        emissiveIntensity: 0.65,
+        roughness: 0.1,
+        metalness: 0.3
+      });
+      const coinMat = new THREE.MeshStandardMaterial({
+        color: 0xffd447,
+        metalness: 0.85,
+        roughness: 0.2,
+        emissive: 0x664400,
+        emissiveIntensity: 0.35
+      });
+      const mapMat = new THREE.MeshStandardMaterial({
+        color: 0xf4d58d,
+        roughness: 0.7,
+        emissive: 0x443300,
+        emissiveIntensity: 0.25
+      });
+
+      const items = [];
+      // Diamonds
+      for (let i = 0; i < 2 * countScale; i++) {
+        items.push(new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), diamondMat));
+      }
+      // Gold Coins
+      for (let i = 0; i < 4 * countScale; i++) {
+        const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 16), coinMat);
+        coin.rotation.x = Math.PI / 2;
+        items.push(coin);
+      }
+      // Golden Key
+      items.push(createGoldKeyMesh());
+      // Map Scroll Piece
+      const scroll = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.44, 12), mapMat);
+      scroll.rotation.z = Math.PI / 3;
+      items.push(scroll);
+
+      items.forEach((mesh, idx) => {
+        mesh.position.copy(worldOrigin);
+        scene.add(mesh);
+        const angle = (idx / items.length) * Math.PI * 2 + Math.random() * 0.4;
+        const radial = (0.7 + Math.random() * 0.9) * (countScale > 1 ? 1.5 : 1);
+        activeLootItems.push({
+          mesh,
+          vel: new THREE.Vector3(Math.cos(angle) * radial, 3.6 + Math.random() * 2.2, Math.sin(angle) * radial),
+          life: 0,
+          maxLife: 1.75
+        });
+      });
+    }
+
+    // =========================================================================
+    // 11. GAME STATE & FLOW CONTROLLER
+    // =========================================================================
+    const LETTERS = ['A', 'B', 'C', 'D'];
+    const state = {
+      level: 1,
+      stage: 'START', // START, STAGE1_PICK, STAGE2_REWARD, STAGE3_MAP, STAGE4_LEGENDARY, VICTORY, GAMEOVER
+      score: 0,
+      hearts: 3,
+      maxHearts: 3,
+      elapsedSec: 0,
+      timerRunning: false,
+      questions: [],
+      qIndex: 0,
+      correctCount: 0,
+      wrongThisQuestion: false,
+      focusedChest: 0,
+      usedQuestionIndices: new Set(),
+      legendaryOpened: false,
+      legendaryAnimProgress: 0,
+      stage4Ready: false
+    };
+
+    // DOM References
+    const hudLevel = document.getElementById('hud-level');
+    const hudScore = document.getElementById('hud-score');
+    const hudTimer = document.getElementById('hud-timer');
+    const hudHearts = document.getElementById('hud-hearts');
+    const mapSlots = document.querySelectorAll('.map-slot');
+    const questionCard = document.getElementById('question-card');
+    const qEmoji = document.getElementById('q-emoji');
+    const qCat = document.getElementById('q-cat');
+    const qIpa = document.getElementById('q-ipa');
+    const qText = document.getElementById('q-text');
+    const qHint = document.getElementById('q-hint');
+    const btnSpeak = document.getElementById('btn-speak');
+    const btnSound = document.getElementById('btn-sound');
+    const chestLabelsContainer = document.getElementById('chest-labels');
+    const toastEl = document.getElementById('toast');
+    const stage4Banner = document.getElementById('stage4-banner');
+
+    const modalStart = document.getElementById('modal-start');
+    const modalReward = document.getElementById('modal-reward');
+    const modalMapComplete = document.getElementById('modal-map-complete');
+    const modalVictory = document.getElementById('modal-victory');
+    const modalGameover = document.getElementById('modal-gameover');
+
+    // Create 4 projected HTML labels synced to chests
+    const chestLabelEls = chestConfigs.map((cfg, idx) => {
+      const el = document.createElement('div');
+      el.className = 'chest-label hidden';
+      el.innerHTML = `<span class="cl-badge">${cfg.letter}</span><span class="cl-text">Option ${cfg.letter}</span>`;
+      el.addEventListener('mouseenter', () => setFocusedChest(idx));
+      el.addEventListener('click', () => handleChestSelect(idx));
+      chestLabelsContainer.appendChild(el);
+      return el;
+    });
+
+    function showModal(modalEl) {
+      [modalStart, modalReward, modalMapComplete, modalVictory, modalGameover].forEach(m => m.classList.remove('show'));
+      if (modalEl) modalEl.classList.add('show');
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(Math.floor(sec % 60)).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateHUD() {
+      hudLevel.textContent = `🗺️ Level ${state.level}`;
+      hudScore.textContent = `⭐ ${state.score}`;
+      hudTimer.textContent = `⏱️ ${formatTime(state.elapsedSec)}`;
+      const full = '❤️'.repeat(Math.max(0, state.hearts));
+      const empty = '🖤'.repeat(Math.max(0, state.maxHearts - state.hearts));
+      hudHearts.textContent = full + empty;
+
+      mapSlots.forEach((slot, i) => {
+        slot.classList.remove('collected', 'active');
+        if (i < state.qIndex || (state.stage === 'STAGE2_REWARD' && i === state.qIndex) || state.stage === 'STAGE3_MAP' || state.stage === 'STAGE4_LEGENDARY' || state.stage === 'VICTORY') {
+          slot.classList.add('collected');
+          slot.textContent = `🗺️ ${i + 1}`;
+        } else {
+          slot.textContent = `Mảnh ${i + 1}`;
+          if (i === state.qIndex && state.stage === 'STAGE1_PICK') {
+            slot.classList.add('active');
+          }
+        }
+      });
+    }
+
+    function pickQuestionsForLevel() {
+      let available = QUESTION_BANK.map((_, i) => i).filter(i => !state.usedQuestionIndices.has(i));
+      if (available.length < 5) {
+        state.usedQuestionIndices.clear();
+        available = QUESTION_BANK.map((_, i) => i);
+      }
+      // Fisher-Yates shuffle
+      for (let i = available.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [available[i], available[j]] = [available[j], available[i]];
+      }
+      const chosen = available.slice(0, 5);
+      chosen.forEach(i => state.usedQuestionIndices.add(i));
+      return chosen.map(i => QUESTION_BANK[i]);
+    }
+
+    function resetChestsForQuestion() {
+      chestObjects.forEach((c, idx) => {
+        c.openTarget = 0;
+        c.openProgress = 0;
+        c.lidPivot.rotation.x = 0;
+        c.innerGlowMat.opacity = 0;
+        c.chestLight.intensity = 0;
+        c.shakeTimer = 0;
+        c.wrongDisabled = false;
+        c.chestHolder.position.set(0, 0.94, 0);
+        c.woodMat.emissive.setHex(0x000000);
+        c.woodMat.emissiveIntensity = 0;
+
+        chestLabelEls[idx].classList.remove('wrong-disabled', 'correct-glow', 'hidden');
+      });
+      setFocusedChest(0, true);
+    }
+
+    function setFocusedChest(idx, silent = false) {
+      if (state.stage !== 'STAGE1_PICK') return;
+      if (state.focusedChest !== idx && !silent) {
+        sound.playSelect();
+      }
+      state.focusedChest = idx;
+      chestLabelEls.forEach((el, i) => {
+        el.classList.toggle('focused', i === idx && !chestObjects[i].wrongDisabled);
+      });
+    }
+
+    function loadCurrentQuestion() {
+      const q = state.questions[state.qIndex];
+      state.stage = 'STAGE1_PICK';
+      state.wrongThisQuestion = false;
+
+      qEmoji.textContent = q.emoji;
+      qCat.textContent = q.cat;
+      qIpa.textContent = q.ipa;
+      qText.textContent = q.text;
+      qHint.textContent = `Mảnh bản đồ ${state.qIndex + 1}/5 — Chọn chiếc rương (A, B, C hoặc D)!`;
+
+      questionCard.classList.remove('hidden');
+      resetChestsForQuestion();
+
+      q.options.forEach((opt, i) => {
+        chestLabelEls[i].querySelector('.cl-text').textContent = opt;
+      });
+
+      updateHUD();
+      speakCurrentQuestion();
+    }
+
+    function speakCurrentQuestion() {
+      const q = state.questions[state.qIndex];
+      if (!q) return;
+      sound.speak(
+        q.speech || q.text,
+        () => btnSpeak.classList.add('speaking'),
+        () => btnSpeak.classList.remove('speaking')
+      );
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => toastEl.classList.remove('show'), 1400);
+    }
+
+    function startLevel(isNextLevel = false) {
+      sound.init();
+      if (isNextLevel) {
+        state.level += 1;
+      } else {
+        state.score = 0;
+      }
+      state.hearts = state.maxHearts;
+      state.elapsedSec = 0;
+      state.qIndex = 0;
+      state.correctCount = 0;
+      state.timerRunning = true;
+      state.questions = pickQuestionsForLevel();
+      state.legendaryOpened = false;
+      state.legendaryAnimProgress = 0;
+      state.stage4Ready = false;
+
+      // Reset Stage 4 & restore Stage 1 chests
+      chestsGroup.visible = true;
+      chestsGroup.position.y = 0;
+      legendaryGroup.visible = false;
+      legendaryGroup.position.y = -5.0;
+      legLidPivot.rotation.x = 0;
+      crownGroup.visible = false;
+      crownGroup.position.y = 0.7;
+      stage4Banner.classList.remove('show');
+
+      showModal(null);
+      loadCurrentQuestion();
+    }
+
+    function handleChestSelect(idx) {
+      if (state.stage !== 'STAGE1_PICK') return;
+      const chest = chestObjects[idx];
+      if (chest.wrongDisabled) return;
+
+      sound.init();
+      const q = state.questions[state.qIndex];
+
+      if (idx === q.answer) {
+        // STAGE 2: Open Chest & Collect Rewards
+        state.stage = 'STAGE2_REWARD';
+        chest.openTarget = 1;
+        chestLabelEls[idx].classList.add('correct-glow');
+        sound.playOpenSparkle();
+
+        if (!state.wrongThisQuestion) {
+          state.correctCount += 1;
+          state.score += 100;
+        } else {
+          state.score += 60;
+        }
+
+        // Celebration animations
+        explorer.jumpTime = 1.2;
+        dog.happyTime = 1.4;
+
+        const worldOrigin = new THREE.Vector3();
+        chest.chestHolder.getWorldPosition(worldOrigin);
+        worldOrigin.y += 0.55;
+        spawnSparkleBurst(worldOrigin, 0xffd447, 75, 1.1);
+        spawnChestLoot(worldOrigin, 1);
+
+        updateHUD();
+
+        setTimeout(() => {
+          document.getElementById('reward-map-lbl').textContent = `Mảnh ${state.qIndex + 1}/5`;
+          document.getElementById('reward-desc').textContent =
+            `Đáp án chính xác "${q.options[q.answer]}"! Bạn nhận được báu vật & Mảnh bản đồ số ${state.qIndex + 1}:`;
+          const nextBtn = document.getElementById('btn-next-q');
+          nextBtn.textContent = state.qIndex === 4 ? '🗺️ Ghép Bản Đồ Hoàn Chỉnh!' : '➡️ Câu Tiếp Theo (Space)';
+          showModal(modalReward);
+        }, 900);
+      } else {
+        // Wrong Choice -> Red shake & lose 1 heart
+        state.wrongThisQuestion = true;
+        state.hearts -= 1;
+        chest.wrongDisabled = true;
+        chest.shakeTimer = 0.65;
+        chestLabelEls[idx].classList.add('wrong-disabled');
+        sound.playWrong();
+
+        const worldOrigin = new THREE.Vector3();
+        chest.chestHolder.getWorldPosition(worldOrigin);
+        worldOrigin.y += 0.5;
+        spawnSparkleBurst(worldOrigin, 0xff3355, 28, 0.7);
+
+        updateHUD();
+
+        if (state.hearts <= 0) {
+          state.timerRunning = false;
+          state.stage = 'GAMEOVER';
+          questionCard.classList.add('hidden');
+          chestLabelEls.forEach(el => el.classList.add('hidden'));
+          setTimeout(() => showModal(modalGameover), 550);
+        } else {
+          showToast(`❌ Chưa đúng rồi! Còn ${state.hearts} tim ❤️`);
+        }
+      }
+    }
+
+    function advanceAfterReward() {
+      if (state.stage !== 'STAGE2_REWARD') return;
+      showModal(null);
+
+      if (state.qIndex < 4) {
+        state.qIndex += 1;
+        loadCurrentQuestion();
+      } else {
+        // STAGE 3: Complete Map Screen
+        state.stage = 'STAGE3_MAP';
+        questionCard.classList.add('hidden');
+        chestLabelEls.forEach(el => el.classList.add('hidden'));
+        updateHUD();
+        sound.playMapComplete();
+        showModal(modalMapComplete);
+      }
+    }
+
+    function enterStage4() {
+      if (state.stage !== 'STAGE3_MAP') return;
+      showModal(null);
+      state.stage = 'STAGE4_LEGENDARY';
+      state.stage4Ready = true;
+
+      chestsGroup.visible = false;
+      legendaryGroup.visible = true;
+      legendaryGroup.position.y = -3.8; // animates rising up to 0
+      stage4Banner.classList.add('show');
+      sound.playSelect();
+    }
+
+    function openLegendaryTreasure() {
+      if (state.stage !== 'STAGE4_LEGENDARY' || state.legendaryOpened) return;
+      state.legendaryOpened = true;
+      state.timerRunning = false;
+      state.score += 200;
+      updateHUD();
+
+      stage4Banner.classList.remove('show');
+      crownGroup.visible = true;
+      sound.playVictory();
+
+      explorer.jumpTime = 2.6;
+      dog.happyTime = 2.8;
+
+      const legOrigin = new THREE.Vector3(0.6, 1.8, -0.4);
+      spawnSparkleBurst(legOrigin, 0xffd447, 130, 1.55);
+      spawnSparkleBurst(legOrigin, 0x72efdd, 70, 1.35);
+      spawnChestLoot(legOrigin, 2);
+
+      setTimeout(() => {
+        state.stage = 'VICTORY';
+        const starsCount = state.hearts === 3 ? 3 : state.hearts === 2 ? 2 : 1;
+        document.getElementById('end-stars').textContent = '⭐'.repeat(starsCount) + '☆'.repeat(3 - starsCount);
+        document.getElementById('end-correct').textContent = `${state.correctCount}/5`;
+        document.getElementById('end-time').textContent = formatTime(state.elapsedSec);
+        document.getElementById('end-score').textContent = state.score;
+        document.getElementById('end-subtitle').textContent =
+          starsCount === 3
+            ? 'Xuất sắc! Không mất tim nào, bạn đã chinh phục Kho Báu Huyền Thoại!'
+            : 'Chúc mừng! Nhà thám hiểm và chú chó đã tìm thấy vương miện vàng!';
+        showModal(modalVictory);
+      }, 2200);
+    }
+
+    // =========================================================================
+    // 12. INPUT HANDLERS (RAYCASTER + KEYBOARD WITH UNIKEY/CAPSLOCK SUPPORT)
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    function getPointerNDC(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      getPointerNDC(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointer, camera);
+
+      if (state.stage === 'STAGE1_PICK') {
+        const hits = raycaster.intersectObjects(interactiveMeshes, false);
+        let hoveredIdx = -1;
+        if (hits.length > 0) {
+          hoveredIdx = hits[0].object.userData.chestIndex;
+        }
+        chestObjects.forEach((c, i) => {
+          c.hovered = i === hoveredIdx && !c.wrongDisabled;
+        });
+        if (hoveredIdx !== -1 && !chestObjects[hoveredIdx].wrongDisabled) {
+          renderer.domElement.style.cursor = 'pointer';
+          setFocusedChest(hoveredIdx, true);
+        } else {
+          renderer.domElement.style.cursor = 'default';
+        }
+      } else if (state.stage === 'STAGE4_LEGENDARY' && !state.legendaryOpened) {
+        const hits = raycaster.intersectObjects(legendaryMeshes, false);
+        renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : 'default';
+      } else {
+        renderer.domElement.style.cursor = 'default';
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      sound.init();
+      getPointerNDC(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointer, camera);
+
+      if (state.stage === 'STAGE1_PICK') {
+        const hits = raycaster.intersectObjects(interactiveMeshes, false);
+        if (hits.length > 0) {
+          const idx = hits[0].object.userData.chestIndex;
+          if (idx !== undefined) handleChestSelect(idx);
+        }
+      } else if (state.stage === 'STAGE4_LEGENDARY' && !state.legendaryOpened) {
+        const hits = raycaster.intersectObjects(legendaryMeshes, false);
+        if (hits.length > 0) {
+          openLegendaryTreasure();
+        }
+      }
+    });
+
+    // Keyboard Controls using e.code so Unikey / CapsLock NEVER break A/B/C/D or 1-4
+    window.addEventListener('keydown', (e) => {
+      const code = e.code;
+      const keyLower = (e.key || '').toLowerCase();
+
+      if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(code)) {
+        e.preventDefault();
+      }
+
+      sound.init();
+
+      if (state.stage === 'START') {
+        if (code === 'Space' || code === 'Enter') startLevel(false);
+        return;
+      }
+
+      if (state.stage === 'STAGE2_REWARD') {
+        if (code === 'Space' || code === 'Enter') advanceAfterReward();
+        return;
+      }
+
+      if (state.stage === 'STAGE3_MAP') {
+        if (code === 'Space' || code === 'Enter') enterStage4();
+        return;
+      }
+
+      if (state.stage === 'STAGE4_LEGENDARY') {
+        if ((code === 'Space' || code === 'Enter') && !state.legendaryOpened) {
+          openLegendaryTreasure();
+        }
+        return;
+      }
+
+      if (state.stage === 'STAGE1_PICK') {
+        if (code === 'Digit1' || code === 'Numpad1' || code === 'KeyA' || keyLower === 'a') {
+          setFocusedChest(0, true);
+          handleChestSelect(0);
+        } else if (code === 'Digit2' || code === 'Numpad2' || code === 'KeyB' || keyLower === 'b') {
+          setFocusedChest(1, true);
+          handleChestSelect(1);
+        } else if (code === 'Digit3' || code === 'Numpad3' || code === 'KeyC' || keyLower === 'c') {
+          setFocusedChest(2, true);
+          handleChestSelect(2);
+        } else if (code === 'Digit4' || code === 'Numpad4' || code === 'KeyD' || keyLower === 'd') {
+          setFocusedChest(3, true);
+          handleChestSelect(3);
+        } else if (code === 'ArrowRight' || code === 'ArrowDown') {
+          setFocusedChest((state.focusedChest + 1) % 4);
+        } else if (code === 'ArrowLeft' || code === 'ArrowUp') {
+          setFocusedChest((state.focusedChest + 3) % 4);
+        } else if (code === 'Space' || code === 'Enter') {
+          handleChestSelect(state.focusedChest);
+        } else if (code === 'KeyR' || keyLower === 'r') {
+          speakCurrentQuestion();
+        }
+      }
+    });
+
+    // Button Bindings
+    document.getElementById('btn-start').addEventListener('click', () => startLevel(false));
+    document.getElementById('btn-next-q').addEventListener('click', advanceAfterReward);
+    document.getElementById('btn-enter-stage4').addEventListener('click', enterStage4);
+    document.getElementById('btn-open-legendary').addEventListener('click', openLegendaryTreasure);
+    document.getElementById('btn-replay').addEventListener('click', () => startLevel(false));
+    document.getElementById('btn-next-level').addEventListener('click', () => startLevel(true));
+    document.getElementById('btn-retry-gameover').addEventListener('click', () => startLevel(false));
+    btnSpeak.addEventListener('click', () => {
+      sound.init();
+      speakCurrentQuestion();
+    });
+    btnSound.addEventListener('click', () => {
+      sound.init();
+      const muted = sound.toggleMute();
+      btnSound.textContent = muted ? '🔇 Tắt tiếng' : '🔊 Âm thanh';
+    });
+
+    // =========================================================================
+    // 13. WINDOW RESIZE & RESPONSIVE CAMERA
+    // =========================================================================
+    function updateCameraForAspect() {
+      const aspect = window.innerWidth / window.innerHeight;
+      camera.aspect = aspect;
+      if (aspect < 0.85) {
+        // Portrait mobile
+        camera.fov = 58;
+        defaultCamPos.set(0.5, 4.4, 13.4);
+      } else if (aspect < 1.3) {
+        camera.fov = 52;
+        defaultCamPos.set(0.5, 3.8, 11.4);
+      } else {
+        camera.fov = 47;
+        defaultCamPos.set(0.4, 3.55, 10.1);
+      }
+      camera.updateProjectionMatrix();
+    }
+
+    window.addEventListener('resize', () => {
+      updateCameraForAspect();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    });
+    updateCameraForAspect();
+
+    // =========================================================================
+    // 14. ANIMATION LOOP WITH THREE.CLOCK
+    // =========================================================================
+    const clock = new THREE.Clock();
+    const projVec = new THREE.Vector3();
+    let secondAccum = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      skyUniforms.uTime.value = elapsed;
+
+      // Timer update
+      if (state.timerRunning) {
+        secondAccum += dt;
+        if (secondAccum >= 1) {
+          state.elapsedSec += Math.floor(secondAccum);
+          secondAccum %= 1;
+          hudTimer.textContent = `⏱️ ${formatTime(state.elapsedSec)}`;
+        }
+      }
+
+      // Lantern gentle sway & warm flicker
+      lanternGroupList.forEach((l, i) => {
+        l.rotation.z = Math.sin(elapsed * 1.4 + i) * 0.05;
+        lanternLights[i].intensity = 4.2 + Math.sin(elapsed * 7.5 + i * 2.1) * 0.45;
+      });
+
+      // Ambient cave fireflies floating
+      const ambArr = ambientDust.geometry.attributes.position.array;
+      for (let i = 0; i < ambientCount; i++) {
+        ambArr[i * 3 + 1] += Math.sin(elapsed * 1.2 + i) * 0.0025;
+        ambArr[i * 3] += Math.cos(elapsed * 0.8 + i * 0.5) * 0.0015;
+      }
+      ambientDust.geometry.attributes.position.needsUpdate = true;
+
+      // Explorer idle & celebratory jump
+      explorer.upperBody.position.y = 0.65 + Math.sin(elapsed * 2.4) * 0.02;
+      if (explorer.jumpTime > 0) {
+        explorer.jumpTime = Math.max(0, explorer.jumpTime - dt);
+        const j = Math.abs(Math.sin(elapsed * 11)) * 0.45;
+        explorer.root.position.y = j;
+        explorer.leftArm.rotation.z = 2.3 + Math.sin(elapsed * 14) * 0.35;
+        explorer.rightArm.rotation.z = -2.3 - Math.sin(elapsed * 14) * 0.35;
+      } else {
+        explorer.root.position.y = THREE.MathUtils.lerp(explorer.root.position.y, 0, dt * 8);
+        explorer.leftArm.rotation.z = THREE.MathUtils.lerp(explorer.leftArm.rotation.z, 0.22 + Math.sin(elapsed * 2) * 0.05, dt * 6);
+        explorer.rightArm.rotation.z = THREE.MathUtils.lerp(explorer.rightArm.rotation.z, -0.22 - Math.sin(elapsed * 2) * 0.05, dt * 6);
+      }
+
+      // Companion Dog tail wagging & happy hop
+      const wagSpeed = dog.happyTime > 0 ? 18 : 7.5;
+      dog.tailPivot.rotation.z = Math.sin(elapsed * wagSpeed) * 0.55;
+      dog.head.rotation.z = Math.sin(elapsed * 1.8) * 0.06;
+      if (dog.happyTime > 0) {
+        dog.happyTime = Math.max(0, dog.happyTime - dt);
+        dog.root.position.y = Math.abs(Math.sin(elapsed * 12)) * 0.32;
+      } else {
+        dog.root.position.y = THREE.MathUtils.lerp(dog.root.position.y, 0, dt * 8);
+      }
+
+      // 4 Treasure Chests animations + 3D-to-2D Projected Label Positioning
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      chestObjects.forEach((c, idx) => {
+        // Lid opening interpolation
+        c.openProgress = THREE.MathUtils.lerp(c.openProgress, c.openTarget, dt * 6.5);
+        c.lidPivot.rotation.x = -c.openProgress * 1.68;
+        c.innerGlowMat.opacity = c.openProgress * 0.9;
+        c.chestLight.intensity = c.openProgress * 4.5;
+
+        // Selection ring glow
+        const isFocused = state.stage === 'STAGE1_PICK' && (state.focusedChest === idx || c.hovered) && !c.wrongDisabled;
+        const targetRingOpacity = isFocused ? 0.85 : 0.0;
+        c.ringMat.opacity = THREE.MathUtils.lerp(c.ringMat.opacity, targetRingOpacity, dt * 10);
+        const targetScale = isFocused ? 1.07 : 1.0;
+        c.chestHolder.scale.setScalar(THREE.MathUtils.lerp(c.chestHolder.scale.x, targetScale, dt * 10));
+
+        // Wrong choice red shake
+        if (c.shakeTimer > 0) {
+          c.shakeTimer = Math.max(0, c.shakeTimer - dt);
+          c.chestHolder.position.x = Math.sin(elapsed * 55) * 0.14 * (c.shakeTimer / 0.65);
+          c.woodMat.emissive.setHex(0xff1a33);
+          c.woodMat.emissiveIntensity = 0.85 * (c.shakeTimer / 0.65);
+        } else {
+          c.chestHolder.position.x = 0;
+          if (c.wrongDisabled) {
+            c.woodMat.emissive.setHex(0x44050d);
+            c.woodMat.emissiveIntensity = 0.35;
+          }
+        }
+
+        // Update floating HTML label coordinates
+        if (state.stage === 'STAGE1_PICK' || state.stage === 'STAGE2_REWARD') {
+          projVec.set(c.root.position.x, -0.15, c.root.position.z + 0.85);
+          projVec.project(camera);
+          if (projVec.z < 1) {
+            const sx = (projVec.x * 0.5 + 0.5) * width;
+            const sy = (-projVec.y * 0.5 + 0.5) * height;
+            chestLabelEls[idx].style.left = `${sx}px`;
+            chestLabelEls[idx].style.top = `${sy}px`;
+          }
+        }
+      });
+
+      // Stage 4 Giant Legendary Chest animations
+      if (state.stage === 'STAGE4_LEGENDARY' || state.stage === 'VICTORY') {
+        legendaryGroup.position.y = THREE.MathUtils.lerp(legendaryGroup.position.y, 0, dt * 3.5);
+        legAuraRing.rotation.z = elapsed * 0.6;
+        if (state.legendaryOpened) {
+          state.legendaryAnimProgress = THREE.MathUtils.lerp(state.legendaryAnimProgress, 1, dt * 4.5);
+          legLidPivot.rotation.x = -state.legendaryAnimProgress * 1.72;
+          legLight.intensity = 3.5 + state.legendaryAnimProgress * 5.0;
+          crownGroup.position.y = 0.7 + state.legendaryAnimProgress * 1.55 + Math.sin(elapsed * 3) * 0.08;
+          crownGroup.rotation.y += dt * 1.8;
+        }
+      }
+
+      // Camera smooth framing
+      const targetCamPos = state.stage === 'STAGE4_LEGENDARY' || state.stage === 'VICTORY'
+        ? new THREE.Vector3(0.4, 3.1, 8.2)
+        : defaultCamPos;
+      const targetLook = state.stage === 'STAGE4_LEGENDARY' || state.stage === 'VICTORY'
+        ? new THREE.Vector3(0.2, 1.3, -0.3)
+        : defaultCamLook;
+
+      camera.position.lerp(targetCamPos, dt * 2.5);
+      camera.lookAt(targetLook);
+
+      // Update Flying Loot Items
+      for (let i = activeLootItems.length - 1; i >= 0; i--) {
+        const item = activeLootItems[i];
+        item.life += dt;
+        item.vel.y -= 5.4 * dt;
+        item.mesh.position.addScaledVector(item.vel, dt);
+        item.mesh.rotation.y += dt * 6;
+        item.mesh.rotation.x += dt * 3;
+        if (item.life > item.maxLife * 0.7) {
+          const s = Math.max(0.01, 1 - (item.life - item.maxLife * 0.7) / (item.maxLife * 0.3));
+          item.mesh.scale.setScalar(s);
+        }
+        if (item.life >= item.maxLife) {
+          scene.remove(item.mesh);
+          activeLootItems.splice(i, 1);
+        }
+      }
+
+      // Update 3D Sparkle Particle Bursts
+      for (let i = particleSystems.length - 1; i >= 0; i--) {
+        const ps = particleSystems[i];
+        ps.life += dt;
+        const posArr = ps.points.geometry.attributes.position.array;
+        for (let j = 0; j < ps.velocities.length; j++) {
+          ps.velocities[j].y -= 4.2 * dt;
+          posArr[j * 3] += ps.velocities[j].x * dt;
+          posArr[j * 3 + 1] += ps.velocities[j].y * dt;
+          posArr[j * 3 + 2] += ps.velocities[j].z * dt;
+        }
+        ps.points.geometry.attributes.position.needsUpdate = true;
+        ps.points.material.opacity = Math.max(0, 1 - ps.life / ps.maxLife);
+        if (ps.life >= ps.maxLife) {
+          scene.remove(ps.points);
+          ps.points.geometry.dispose();
+          ps.points.material.dispose();
+          particleSystems.splice(i, 1);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
+```

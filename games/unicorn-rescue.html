@@ -1,0 +1,3590 @@
+
+```html
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Unicorn Rescue 3D - Hành Trình Giải Cứu Kỳ Lân</title>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg-glass: rgba(20, 16, 48, 0.72);
+      --bg-glass-light: rgba(255, 255, 255, 0.92);
+      --border-glass: rgba(255, 255, 255, 0.28);
+      --accent-pink: #ff6ec7;
+      --accent-purple: #8b5cf6;
+      --accent-cyan: #22d3ee;
+      --accent-gold: #fbbf24;
+      --accent-green: #10b981;
+      --accent-red: #f43f5e;
+      --text-dark: #1e1b4b;
+      --shadow-soft: 0 12px 32px rgba(15, 10, 45, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Segoe UI', 'Nunito', 'Quicksand', system-ui, -apple-system, sans-serif;
+      background: #140f33;
+      color: #fff;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      cursor: pointer;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 16px;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* TOP HUD */
+    .top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border-glass);
+      border-radius: 999px;
+      padding: 7px 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .btn-pill {
+      cursor: pointer;
+      color: #fff;
+      border: 1.5px solid var(--border-glass);
+      font-family: inherit;
+    }
+
+    .btn-pill:hover {
+      transform: translateY(-2px);
+      background: rgba(139, 92, 246, 0.55);
+    }
+
+    .btn-pill:active {
+      transform: scale(0.96);
+    }
+
+    .btn-pill.active-mode {
+      background: linear-gradient(135deg, #f59e0b, #ec4899);
+      border-color: #fde68a;
+    }
+
+    .quick-nav {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border-glass);
+      border-radius: 999px;
+      padding: 4px 8px;
+    }
+
+    .quick-lvl-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .quick-lvl-btn:hover {
+      background: var(--accent-pink);
+      transform: scale(1.1);
+    }
+
+    .quick-lvl-btn.current {
+      background: linear-gradient(135deg, #22d3ee, #8b5cf6);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.7);
+    }
+
+    .quick-lvl-btn.cleared {
+      border: 2px solid var(--accent-gold);
+    }
+
+    /* MAP OVERLAY */
+    #map-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 74px 18px 18px;
+    }
+
+    .map-header-banner {
+      align-self: center;
+      text-align: center;
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border-glass);
+      border-radius: 22px;
+      padding: 12px 26px;
+      box-shadow: var(--shadow-soft);
+      pointer-events: auto;
+      max-width: 720px;
+    }
+
+    .map-title {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.8vw, 2rem);
+      font-weight: 900;
+      background: linear-gradient(90deg, #fde68a, #ff7eb3, #7dd3fc, #c4b5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 0.4px;
+    }
+
+    .map-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+    }
+
+    .islands-dock {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(135px, 1fr));
+      gap: 10px;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      pointer-events: auto;
+    }
+
+    @media (max-width: 960px) {
+      .islands-dock {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+    @media (max-width: 560px) {
+      .islands-dock {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+    }
+
+    .island-card {
+      background: rgba(23, 18, 56, 0.82);
+      backdrop-filter: blur(12px);
+      border: 2px solid rgba(255,255,255,0.22);
+      border-radius: 18px;
+      padding: 10px 10px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    }
+
+    .island-card:hover:not(.locked) {
+      transform: translateY(-6px) scale(1.03);
+      border-color: var(--accent-gold);
+      box-shadow: 0 14px 28px rgba(139, 92, 246, 0.45);
+    }
+
+    .island-card.locked {
+      opacity: 0.62;
+      filter: grayscale(0.45);
+    }
+
+    .island-card.cleared {
+      border-color: rgba(16, 185, 129, 0.75);
+    }
+
+    .island-num {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #8b5cf6, #ec4899);
+      margin-bottom: 5px;
+    }
+
+    .island-emoji {
+      font-size: 1.9rem;
+      line-height: 1.15;
+      display: block;
+      margin: 2px 0;
+    }
+
+    .island-name {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #fff;
+      margin: 2px 0;
+    }
+
+    .island-mech {
+      font-size: 0.72rem;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+    }
+
+    .island-stars {
+      font-size: 0.95rem;
+      letter-spacing: 2px;
+    }
+
+    /* GAMEPLAY UI */
+    #gameplay-ui {
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      pointer-events: none;
+      padding-top: 8px;
+    }
+
+    .question-banner {
+      align-self: center;
+      background: rgba(255, 255, 255, 0.93);
+      color: var(--text-dark);
+      border-radius: 22px;
+      padding: 12px 22px;
+      box-shadow: var(--shadow-soft);
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      max-width: 760px;
+      width: 96%;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      animation: popIn 0.3s ease;
+    }
+
+    .q-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .q-emoji-box {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #fdf2f8, #ede9fe);
+      border: 2px solid #e9d5ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.4rem;
+      flex-shrink: 0;
+      box-shadow: inset 0 2px 8px rgba(139, 92, 246, 0.14);
+    }
+
+    .q-text-wrap {
+      flex: 1;
+    }
+
+    .q-prompt {
+      font-size: clamp(1rem, 2.2vw, 1.28rem);
+      font-weight: 800;
+      color: #1e1b4b;
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    .q-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 5px;
+      flex-wrap: wrap;
+    }
+
+    .ipa-badge {
+      background: #ede9fe;
+      color: #6d28d9;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-family: 'Lucida Sans Unicode', 'Arial Unicode MS', sans-serif;
+    }
+
+    .hint-badge {
+      background: #fef3c7;
+      color: #b45309;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .speak-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #8b5cf6, #ec4899);
+      color: #fff;
+      font-size: 1.35rem;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.35);
+      transition: transform 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .speak-btn:hover {
+      transform: scale(1.1);
+    }
+
+    /* BOTTOM ANSWER DECK */
+    .answer-deck {
+      align-self: center;
+      width: 100%;
+      max-width: 820px;
+      pointer-events: auto;
+      margin-bottom: 4px;
+    }
+
+    .choices-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 680px) {
+      .choices-grid.cols-4 {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .choice-btn {
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--text-dark);
+      border: 3px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: 0 8px 20px rgba(15, 10, 45, 0.25);
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      transform: translateY(-4px);
+      border-color: var(--accent-purple);
+      background: #fff;
+    }
+
+    .choice-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .choice-btn.correct {
+      background: linear-gradient(135deg, #10b981, #34d399) !important;
+      color: #fff !important;
+      border-color: #a7f3d0 !important;
+      transform: scale(1.04);
+    }
+
+    .choice-btn.wrong {
+      background: linear-gradient(135deg, #f43f5e, #fb7185) !important;
+      color: #fff !important;
+      border-color: #fecdd3 !important;
+      animation: shake 0.36s ease;
+    }
+
+    .choice-tag {
+      position: absolute;
+      top: 7px;
+      left: 9px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ede9fe;
+      color: #6d28d9;
+      font-size: 0.74rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .choice-emoji {
+      font-size: 1.75rem;
+      line-height: 1.1;
+    }
+
+    .choice-word {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .choice-ipa {
+      font-size: 0.76rem;
+      opacity: 0.78;
+      font-weight: 600;
+    }
+
+    /* SPELLING PANEL (LEVEL 2) */
+    .spelling-panel {
+      background: rgba(20, 16, 48, 0.82);
+      backdrop-filter: blur(14px);
+      border: 2px solid rgba(167, 139, 250, 0.45);
+      border-radius: 22px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .word-slots {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .letter-slot {
+      width: 48px;
+      height: 54px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2.5px dashed rgba(255, 255, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .letter-slot.filled {
+      background: linear-gradient(135deg, #22d3ee, #8b5cf6);
+      border-style: solid;
+      border-color: #cffafe;
+      box-shadow: 0 4px 12px rgba(34, 211, 238, 0.35);
+    }
+
+    .letter-slot.correct-slot {
+      background: linear-gradient(135deg, #10b981, #34d399);
+      border-color: #a7f3d0;
+    }
+
+    .letter-slot.wrong-slot {
+      background: linear-gradient(135deg, #f43f5e, #fb7185);
+      animation: shake 0.35s ease;
+    }
+
+    .letter-tiles {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .letter-tile {
+      width: 46px;
+      height: 48px;
+      border-radius: 13px;
+      border: none;
+      background: #fff;
+      color: var(--text-dark);
+      font-family: inherit;
+      font-size: 1.35rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #cbd5e1;
+      transition: all 0.12s ease;
+    }
+
+    .letter-tile:hover:not(:disabled) {
+      transform: translateY(-3px);
+      background: #fef08a;
+    }
+
+    .letter-tile:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #cbd5e1;
+    }
+
+    .letter-tile:disabled {
+      opacity: 0.28;
+      cursor: default;
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+
+    .spelling-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+    }
+
+    .mini-btn {
+      border: 1.5px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .mini-btn:hover { background: rgba(255,255,255,0.28); }
+
+    /* FEEDBACK TOAST */
+    #feedback-toast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.7);
+      z-index: 30;
+      padding: 14px 28px;
+      border-radius: 22px;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #fff;
+      pointer-events: none;
+      opacity: 0;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 14px 35px rgba(0,0,0,0.35);
+      text-align: center;
+    }
+
+    #feedback-toast.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(12, 8, 36, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: linear-gradient(160deg, #ffffff 0%, #f5f3ff 100%);
+      color: var(--text-dark);
+      border-radius: 28px;
+      padding: 26px 28px;
+      max-width: 480px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      border: 4px solid #fff;
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-stars {
+      font-size: 2.7rem;
+      letter-spacing: 6px;
+      margin: 6px 0 10px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.65rem;
+      font-weight: 900;
+      color: #4c1d95;
+    }
+
+    .modal-desc {
+      margin: 8px 0 16px;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      background: #fff;
+      border: 2px solid #ede9fe;
+      border-radius: 16px;
+      padding: 10px;
+    }
+
+    .stat-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: #5b21b6;
+      margin-top: 2px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .cta-btn {
+      border: none;
+      border-radius: 16px;
+      padding: 12px 20px;
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .cta-btn:hover { transform: translateY(-2px); }
+
+    .cta-primary {
+      background: linear-gradient(135deg, #8b5cf6, #ec4899);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(139, 92, 246, 0.35);
+    }
+
+    .cta-secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .cta-gold {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      color: #451a03;
+    }
+
+    .progress-track {
+      width: 110px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.2);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22d3ee, #fbbf24, #ec4899);
+      transition: width 0.35s ease;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.85) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px); }
+      75% { transform: translateX(7px); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="ui-layer">
+    <!-- TOP HUD -->
+    <div class="top-hud">
+      <div class="hud-group">
+        <button id="btn-home" class="pill btn-pill interactive" title="Về bản đồ 6 hòn đảo">
+          🗺️ <span>Bản đồ</span>
+        </button>
+        <div class="quick-nav interactive" title="Chọn nhanh màn chơi">
+          <span style="font-size:0.75rem;opacity:0.85;margin:0 3px;">Màn:</span>
+          <button class="quick-lvl-btn" data-lvl="1">1</button>
+          <button class="quick-lvl-btn" data-lvl="2">2</button>
+          <button class="quick-lvl-btn" data-lvl="3">3</button>
+          <button class="quick-lvl-btn" data-lvl="4">4</button>
+          <button class="quick-lvl-btn" data-lvl="5">5</button>
+          <button class="quick-lvl-btn" data-lvl="6">6</button>
+        </div>
+        <button id="btn-unlock-all" class="pill btn-pill interactive" title="Bật/tắt mở khóa tất cả màn">
+          🔓 <span>Mở tự do</span>
+        </button>
+      </div>
+
+      <div class="hud-group">
+        <div id="hud-progress-pill" class="pill" style="display:none;">
+          <span id="hud-level-label">Màn 1</span>
+          <div class="progress-track"><div id="hud-progress-fill" class="progress-fill"></div></div>
+          <span id="hud-q-counter">1/6</span>
+        </div>
+        <div class="pill">🦄 <span id="hud-rescued">0/5</span></div>
+        <div class="pill">⭐ <span id="hud-score">0</span></div>
+        <div class="pill">⏱️ <span id="hud-timer">00:00</span></div>
+        <button id="btn-sfx" class="pill btn-pill interactive" title="Âm thanh hiệu ứng">🔊</button>
+        <button id="btn-voice" class="pill btn-pill interactive" title="Giọng đọc tiếng Anh">🗣️</button>
+        <button id="btn-summary" class="pill btn-pill interactive" title="Tổng kết chiến dịch">🏆</button>
+      </div>
+    </div>
+
+    <!-- GAMEPLAY UI -->
+    <div id="gameplay-ui">
+      <div id="question-banner" class="question-banner">
+        <div class="q-left">
+          <div id="q-emoji" class="q-emoji-box">🦄</div>
+          <div class="q-text-wrap">
+            <p id="q-prompt" class="q-prompt">What animal is this?</p>
+            <div class="q-meta">
+              <span id="q-ipa" class="ipa-badge">/ˈjuːnɪkɔːrn/</span>
+              <span id="q-hint" class="hint-badge">Gợi ý: Kỳ lân</span>
+            </div>
+          </div>
+        </div>
+        <button id="btn-speak" class="speak-btn" title="Nghe lại câu hỏi">🔊</button>
+      </div>
+
+      <div id="answer-deck" class="answer-deck"></div>
+    </div>
+  </div>
+
+  <!-- MAP OVERLAY -->
+  <div id="map-screen">
+    <div class="map-header-banner">
+      <h1 class="map-title">🦄 UNICORN RESCUE 3D ✨</h1>
+      <p class="map-subtitle">
+        Chạm vào hòn đảo bay 3D hoặc chọn thẻ bên dưới để giải cứu bầy kỳ lân qua 5 vùng đất phép thuật + 1 Lễ hội tổng hợp!
+      </p>
+    </div>
+
+    <div id="islands-dock" class="islands-dock"></div>
+  </div>
+
+  <!-- FEEDBACK TOAST -->
+  <div id="feedback-toast">Tuyệt vời! ✨</div>
+
+  <!-- LEVEL / CAMPAIGN MODAL -->
+  <div id="result-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div id="modal-stars" class="modal-stars">⭐⭐⭐</div>
+      <h2 id="modal-title" class="modal-title">Hoàn thành Màn 1!</h2>
+      <p id="modal-desc" class="modal-desc">Bạn đã giải cứu được bé Kỳ Lân Cầu Vồng!</p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Số câu đúng</div>
+          <div id="stat-correct" class="stat-value">6/6</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Thời gian</div>
+          <div id="stat-time" class="stat-value">00:45</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Kỳ lân đã cứu</div>
+          <div id="stat-unicorns" class="stat-value">5/5</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Tổng điểm</div>
+          <div id="stat-score" class="stat-value">650</div>
+        </div>
+      </div>
+      <div id="modal-actions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    /* =========================================================
+       1. DATA: 6 FLOATING ISLANDS & 36+ CURATED QUESTIONS
+       ========================================================= */
+    const ISLANDS_META = [
+      {
+        id: 1,
+        name: 'Rừng Cầu Vồng',
+        enName: 'Rainbow Forest',
+        mech: 'Trắc nghiệm Emoji / IPA',
+        emoji: '🌈',
+        color: 0x34d399,
+        unicornColor: 0xffffff,
+        pos: [-11.5, 1.2, 2.5]
+      },
+      {
+        id: 2,
+        name: 'Hang Pha Lê',
+        enName: 'Crystal Cave',
+        mech: 'Ghép chữ phá pha lê',
+        emoji: '💎',
+        color: 0xa78bfa,
+        unicornColor: 0xfbcfe8,
+        pos: [-6.8, 2.6, -2.5]
+      },
+      {
+        id: 3,
+        name: 'Sông Thần Tiên',
+        enName: 'Fairy River',
+        mech: 'Điền giới từ qua cầu',
+        emoji: '🌉',
+        color: 0x38bdf8,
+        unicornColor: 0xbae6fd,
+        pos: [-2.2, 1.4, 2.2]
+      },
+      {
+        id: 4,
+        name: 'Vương Quốc Mây',
+        enName: 'Cloud Kingdom',
+        mech: 'Đếm vật thể 3D',
+        emoji: '☁️',
+        color: 0xf472b6,
+        unicornColor: 0xfef08a,
+        pos: [2.4, 3.0, -2.2]
+      },
+      {
+        id: 5,
+        name: 'Lâu Đài Phép Thuật',
+        enName: 'Magic Castle',
+        mech: 'Chìa khóa mở cổng',
+        emoji: '🏰',
+        color: 0xfbbf24,
+        unicornColor: 0xddd6fe,
+        pos: [7.2, 1.8, 2.0]
+      },
+      {
+        id: 6,
+        name: 'Lễ Hội Sao Băng',
+        enName: 'Starlight Gala',
+        mech: 'Thử thách tổng hợp',
+        emoji: '🎆',
+        color: 0xfb7185,
+        unicornColor: 0xfde68a,
+        pos: [11.8, 3.4, -1.8]
+      }
+    ];
+
+    const QUESTIONS_DB = {
+      // Màn 1: Rừng Cầu Vồng (8 câu hỏi - Trắc nghiệm hình ảnh Emoji/IPA)
+      1: [
+        {
+          prompt: 'What animal is this?',
+          speak: 'What animal is this?',
+          emoji: '🦄',
+          ipa: '/ˈjuːnɪkɔːrn/',
+          hint: 'Sinh vật có sừng phép thuật',
+          answer: 'unicorn',
+          choices: [
+            { word: 'unicorn', emoji: '🦄', ipa: '/ˈjuːnɪkɔːrn/' },
+            { word: 'rabbit', emoji: '🐰', ipa: '/ˈræbɪt/' },
+            { word: 'dolphin', emoji: '🐬', ipa: '/ˈdɑːlfɪn/' },
+            { word: 'panda', emoji: '🐼', ipa: '/ˈpændə/' }
+          ]
+        },
+        {
+          prompt: 'What animal is this?',
+          speak: 'What animal is this?',
+          emoji: '🦋',
+          ipa: '/ˈbʌtərflaɪ/',
+          hint: 'Côn trùng cánh sặc sỡ',
+          answer: 'butterfly',
+          choices: [
+            { word: 'bee', emoji: '🐝', ipa: '/biː/' },
+            { word: 'butterfly', emoji: '🦋', ipa: '/ˈbʌtərflaɪ/' },
+            { word: 'bird', emoji: '🐦', ipa: '/bɜːrd/' },
+            { word: 'owl', emoji: '🦉', ipa: '/aʊl/' }
+          ]
+        },
+        {
+          prompt: 'What animal is this?',
+          speak: 'What animal is this?',
+          emoji: '🦊',
+          ipa: '/fɑːks/',
+          hint: 'Chú cáo nhanh nhẹn',
+          answer: 'fox',
+          choices: [
+            { word: 'fox', emoji: '🦊', ipa: '/fɑːks/' },
+            { word: 'wolf', emoji: '🐺', ipa: '/wʊlf/' },
+            { word: 'bear', emoji: '🐻', ipa: '/ber/' },
+            { word: 'deer', emoji: '🦌', ipa: '/dɪr/' }
+          ]
+        },
+        {
+          prompt: 'What animal is this?',
+          speak: 'What animal is this?',
+          emoji: '🐘',
+          ipa: '/ˈelɪfənt/',
+          hint: 'Bạn voi có chiếc vòi dài',
+          answer: 'elephant',
+          choices: [
+            { word: 'giraffe', emoji: '🦒', ipa: '/dʒəˈræf/' },
+            { word: 'lion', emoji: '🦁', ipa: '/ˈlaɪən/' },
+            { word: 'elephant', emoji: '🐘', ipa: '/ˈelɪfənt/' },
+            { word: 'hippo', emoji: '🦛', ipa: '/ˈhɪpoʊ/' }
+          ]
+        },
+        {
+          prompt: 'What nature wonder is this?',
+          speak: 'What nature wonder is this?',
+          emoji: '🌈',
+          ipa: '/ˈreɪnboʊ/',
+          hint: 'Cầu vồng bảy sắc',
+          answer: 'rainbow',
+          choices: [
+            { word: 'rainbow', emoji: '🌈', ipa: '/ˈreɪnboʊ/' },
+            { word: 'cloud', emoji: '☁️', ipa: '/klaʊd/' },
+            { word: 'thunder', emoji: '⚡', ipa: '/ˈθʌndər/' },
+            { word: 'flower', emoji: '🌸', ipa: '/ˈflaʊər/' }
+          ]
+        },
+        {
+          prompt: 'What animal is this?',
+          speak: 'What animal is this?',
+          emoji: '🐬',
+          ipa: '/ˈdɑːlfɪn/',
+          hint: 'Cá heo thông minh',
+          answer: 'dolphin',
+          choices: [
+            { word: 'whale', emoji: '🐳', ipa: '/weɪl/' },
+            { word: 'turtle', emoji: '🐢', ipa: '/ˈtɜːrtl/' },
+            { word: 'octopus', emoji: '🐙', ipa: '/ˈɑːktəpəs/' },
+            { word: 'dolphin', emoji: '🐬', ipa: '/ˈdɑːlfɪn/' }
+          ]
+        },
+        {
+          prompt: 'What animal is this?',
+          speak: 'What animal is this?',
+          emoji: '🦉',
+          ipa: '/aʊl/',
+          hint: 'Chú cú mèo thông thái',
+          answer: 'owl',
+          choices: [
+            { word: 'duck', emoji: '🦆', ipa: '/dʌk/' },
+            { word: 'owl', emoji: '🦉', ipa: '/aʊl/' },
+            { word: 'eagle', emoji: '🦅', ipa: '/ˈiːɡl/' },
+            { word: 'swan', emoji: '🦢', ipa: '/swɑːn/' }
+          ]
+        },
+        {
+          prompt: 'What plant is this?',
+          speak: 'What plant is this?',
+          emoji: '🍄',
+          ipa: '/ˈmʌʃruːm/',
+          hint: 'Cây nấm rừng xinh',
+          answer: 'mushroom',
+          choices: [
+            { word: 'tree', emoji: '🌳', ipa: '/triː/' },
+            { word: 'leaf', emoji: '🍃', ipa: '/liːf/' },
+            { word: 'mushroom', emoji: '🍄', ipa: '/ˈmʌʃruːm/' },
+            { word: 'cactus', emoji: '🌵', ipa: '/ˈkæktəs/' }
+          ]
+        }
+      ],
+
+      // Màn 2: Hang động pha lê (7 câu hỏi - Ghép chữ cái phá pha lê)
+      2: [
+        {
+          prompt: 'Spell the word to crack the crystal!',
+          speak: 'Spell the word star',
+          emoji: '⭐',
+          ipa: '/stɑːr/',
+          hint: 'Ngôi sao lấp lánh (4 chữ)',
+          word: 'STAR'
+        },
+        {
+          prompt: 'Spell the word to crack the crystal!',
+          speak: 'Spell the word moon',
+          emoji: '🌙',
+          ipa: '/muːn/',
+          hint: 'Mặt trăng (4 chữ)',
+          word: 'MOON'
+        },
+        {
+          prompt: 'Spell the word to crack the crystal!',
+          speak: 'Spell the word magic',
+          emoji: '🪄',
+          ipa: '/ˈmædʒɪk/',
+          hint: 'Phép thuật (5 chữ)',
+          word: 'MAGIC'
+        },
+        {
+          prompt: 'Spell the word to crack the crystal!',
+          speak: 'Spell the word cloud',
+          emoji: '☁️',
+          ipa: '/klaʊd/',
+          hint: 'Đám mây trắng (5 chữ)',
+          word: 'CLOUD'
+        },
+        {
+          prompt: 'Spell the word to crack the crystal!',
+          speak: 'Spell the word heart',
+          emoji: '💖',
+          ipa: '/hɑːrt/',
+          hint: 'Trái tim yêu thương (5 chữ)',
+          word: 'HEART'
+        },
+        {
+          prompt: 'Spell the word to crack the crystal!',
+          speak: 'Spell the word crown',
+          emoji: '👑',
+          ipa: '/kraʊn/',
+          hint: 'Vương miện vàng (5 chữ)',
+          word: 'CROWN'
+        },
+        {
+          prompt: 'Spell the word to shatter the final crystal!',
+          speak: 'Spell the word dream',
+          emoji: '💭',
+          ipa: '/driːm/',
+          hint: 'Giấc mơ đẹp (5 chữ)',
+          word: 'DREAM'
+        }
+      ],
+
+      // Màn 3: Dòng sông thần tiên (7 câu hỏi - Điền giới từ vị trí 3D)
+      3: [
+        {
+          prompt: 'The unicorn is ___ the bridge.',
+          speak: 'The unicorn is on the bridge.',
+          emoji: '🌉',
+          ipa: '/ɑːn/',
+          hint: 'Quan sát kỳ lân ĐỨNG TRÊN cây cầu',
+          answer: 'on',
+          pose: 'on',
+          choices: ['on', 'in', 'under', 'behind']
+        },
+        {
+          prompt: 'The unicorn is ___ the bridge.',
+          speak: 'The unicorn is under the bridge.',
+          emoji: '🌊',
+          ipa: '/ˈʌndər/',
+          hint: 'Quan sát kỳ lân đang ở DƯỚI gầm cầu',
+          answer: 'under',
+          pose: 'under',
+          choices: ['on', 'under', 'in', 'above']
+        },
+        {
+          prompt: 'The unicorn is ___ the magic tree.',
+          speak: 'The unicorn is behind the magic tree.',
+          emoji: '🌳',
+          ipa: '/bɪˈhaɪnd/',
+          hint: 'Kỳ lân đang trốn PHÍA SAU cái cây',
+          answer: 'behind',
+          pose: 'behind',
+          choices: ['on', 'in', 'under', 'behind']
+        },
+        {
+          prompt: 'The unicorn is ___ the treasure box.',
+          speak: 'The unicorn is in the treasure box.',
+          emoji: '📦',
+          ipa: '/ɪn/',
+          hint: 'Kỳ lân đang ngồi BÊN TRONG chiếc hộp',
+          answer: 'in',
+          pose: 'in',
+          choices: ['in', 'on', 'behind', 'under']
+        },
+        {
+          prompt: 'The unicorn is ___ the bridge.',
+          speak: 'The unicorn is next to the bridge.',
+          emoji: '✨',
+          ipa: '/nekst tuː/',
+          hint: 'Kỳ lân đứng NGAY CẠNH đầu cầu',
+          answer: 'next to',
+          pose: 'next to',
+          choices: ['under', 'in', 'next to', 'above']
+        },
+        {
+          prompt: 'The unicorn is flying ___ the bridge.',
+          speak: 'The unicorn is flying above the bridge.',
+          emoji: '🪽',
+          ipa: '/əˈbʌv/',
+          hint: 'Kỳ lân đang bay LƠ LỬNG PHÍA TRÊN cầu',
+          answer: 'above',
+          pose: 'above',
+          choices: ['under', 'in', 'behind', 'above']
+        },
+        {
+          prompt: 'The unicorn stands ___ the tree and bridge.',
+          speak: 'The unicorn stands between the tree and bridge.',
+          emoji: '🏁',
+          ipa: '/bɪˈtwiːn/',
+          hint: 'Kỳ lân đứng Ở GIỮA cái cây và cây cầu',
+          answer: 'between',
+          pose: 'between',
+          choices: ['between', 'in', 'under', 'above']
+        }
+      ],
+
+      // Màn 4: Vương quốc trên mây (7 câu hỏi - Đếm vật thể 3D bay trên mây)
+      4: [
+        {
+          prompt: 'How many stars are there?',
+          speak: 'How many stars are there?',
+          emoji: '⭐',
+          ipa: '/θriː/',
+          hint: 'Đếm số ngôi sao 3D bay trên mây',
+          count: 3,
+          objType: 'star',
+          answer: 'three',
+          choices: ['two', 'three', 'four', 'five']
+        },
+        {
+          prompt: 'How many hearts are there?',
+          speak: 'How many hearts are there?',
+          emoji: '💖',
+          ipa: '/faɪv/',
+          hint: 'Đếm số trái tim 3D',
+          count: 5,
+          objType: 'heart',
+          answer: 'five',
+          choices: ['three', 'four', 'five', 'six']
+        },
+        {
+          prompt: 'How many apples are there?',
+          speak: 'How many apples are there?',
+          emoji: '🍎',
+          ipa: '/fɔːr/',
+          hint: 'Đếm số quả táo đỏ 3D',
+          count: 4,
+          objType: 'apple',
+          answer: 'four',
+          choices: ['two', 'four', 'six', 'seven']
+        },
+        {
+          prompt: 'How many crystals are there?',
+          speak: 'How many crystals are there?',
+          emoji: '💎',
+          ipa: '/sɪks/',
+          hint: 'Đếm số viên pha lê 3D',
+          count: 6,
+          objType: 'crystal',
+          answer: 'six',
+          choices: ['five', 'six', 'seven', 'eight']
+        },
+        {
+          prompt: 'How many moons are there?',
+          speak: 'How many moons are there?',
+          emoji: '🌙',
+          ipa: '/tuː/',
+          hint: 'Đếm số vầng trăng 3D',
+          count: 2,
+          objType: 'moon',
+          answer: 'two',
+          choices: ['one', 'two', 'three', 'four']
+        },
+        {
+          prompt: 'How many flowers are there?',
+          speak: 'How many flowers are there?',
+          emoji: '🌸',
+          ipa: '/ˈsevn/',
+          hint: 'Đếm số bông hoa 3D',
+          count: 7,
+          objType: 'flower',
+          answer: 'seven',
+          choices: ['five', 'six', 'seven', 'nine']
+        },
+        {
+          prompt: 'How many gift boxes are there?',
+          speak: 'How many gift boxes are there?',
+          emoji: '🎁',
+          ipa: '/eɪt/',
+          hint: 'Đếm số hộp quà 3D',
+          count: 8,
+          objType: 'gift',
+          answer: 'eight',
+          choices: ['six', 'seven', 'eight', 'ten']
+        }
+      ],
+
+      // Màn 5: Lâu đài phép thuật (7 câu hỏi - Chọn đồ vật biến thành Chìa khóa vàng mở cổng)
+      5: [
+        {
+          prompt: 'Find the GOLDEN KEY to unlock seal #1!',
+          speak: 'Find the golden key!',
+          emoji: '🗝️',
+          ipa: '/kiː/',
+          hint: 'Chọn đúng Chiếc chìa khóa vàng',
+          answer: 'key',
+          choices: [
+            { word: 'key', emoji: '🗝️', ipa: '/kiː/' },
+            { word: 'book', emoji: '📖', ipa: '/bʊk/' },
+            { word: 'apple', emoji: '🍎', ipa: '/ˈæpl/' },
+            { word: 'hat', emoji: '🎩', ipa: '/hæt/' }
+          ]
+        },
+        {
+          prompt: 'Find the MAGIC WAND to forge a key!',
+          speak: 'Find the magic wand!',
+          emoji: '🪄',
+          ipa: '/wɑːnd/',
+          hint: 'Chọn Đũa phép thuật',
+          answer: 'wand',
+          choices: [
+            { word: 'sword', emoji: '🗡️', ipa: '/sɔːrd/' },
+            { word: 'wand', emoji: '🪄', ipa: '/wɑːnd/' },
+            { word: 'bell', emoji: '🔔', ipa: '/bel/' },
+            { word: 'candle', emoji: '🕯️', ipa: '/ˈkændl/' }
+          ]
+        },
+        {
+          prompt: 'Find the ROYAL CROWN to forge a key!',
+          speak: 'Find the royal crown!',
+          emoji: '👑',
+          ipa: '/kraʊn/',
+          hint: 'Chọn Vương miện hoàng gia',
+          answer: 'crown',
+          choices: [
+            { word: 'ring', emoji: '💍', ipa: '/rɪŋ/' },
+            { word: 'shield', emoji: '🛡️', ipa: '/ʃiːld/' },
+            { word: 'crown', emoji: '👑', ipa: '/kraʊn/' },
+            { word: 'boot', emoji: '🥾', ipa: '/buːt/' }
+          ]
+        },
+        {
+          prompt: 'Find the SPELL BOOK to forge a key!',
+          speak: 'Find the spell book!',
+          emoji: '📖',
+          ipa: '/bʊk/',
+          hint: 'Chọn Sách phép thuật',
+          answer: 'book',
+          choices: [
+            { word: 'book', emoji: '📖', ipa: '/bʊk/' },
+            { word: 'mirror', emoji: '🪞', ipa: '/ˈmɪrər/' },
+            { word: 'lamp', emoji: '🪔', ipa: '/læmp/' },
+            { word: 'compass', emoji: '🧭', ipa: '/ˈkʌmpəs/' }
+          ]
+        },
+        {
+          prompt: 'Find the MAGIC POTION to forge a key!',
+          speak: 'Find the magic potion!',
+          emoji: '🧪',
+          ipa: '/ˈpoʊʃn/',
+          hint: 'Chọn Bình thuốc phép',
+          answer: 'potion',
+          choices: [
+            { word: 'cup', emoji: '🏆', ipa: '/kʌp/' },
+            { word: 'potion', emoji: '🧪', ipa: '/ˈpoʊʃn/' },
+            { word: 'clock', emoji: '🕰️', ipa: '/klɑːk/' },
+            { word: 'feather', emoji: '🪶', ipa: '/ˈfeðər/' }
+          ]
+        },
+        {
+          prompt: 'Find the DIAMOND GEM to forge a key!',
+          speak: 'Find the diamond gem!',
+          emoji: '💎',
+          ipa: '/dʒem/',
+          hint: 'Chọn Viên ngọc quý',
+          answer: 'gem',
+          choices: [
+            { word: 'coin', emoji: '🪙', ipa: '/kɔɪn/' },
+            { word: 'lantern', emoji: '🏮', ipa: '/ˈlæntərn/' },
+            { word: 'gem', emoji: '💎', ipa: '/dʒem/' },
+            { word: 'scroll', emoji: '📜', ipa: '/skroʊl/' }
+          ]
+        },
+        {
+          prompt: 'Find the RAINBOW RING to open the Castle Gate!',
+          speak: 'Find the rainbow ring to open the castle gate!',
+          emoji: '💍',
+          ipa: '/rɪŋ/',
+          hint: 'Chọn Chiếc nhẫn phép thuật mở cổng lớn!',
+          answer: 'ring',
+          choices: [
+            { word: 'ring', emoji: '💍', ipa: '/rɪŋ/' },
+            { word: 'lock', emoji: '🔒', ipa: '/lɑːk/' },
+            { word: 'brush', emoji: '🖌️', ipa: '/brʌʃ/' },
+            { word: 'bag', emoji: '🎒', ipa: '/bæɡ/' }
+          ]
+        }
+      ],
+
+      // Màn 6: Lễ hội Sao Băng (Thử thách tổng hợp - Bonus)
+      6: [
+        {
+          mode: 'quiz',
+          prompt: 'Bonus Challenge: What celestial object is this?',
+          speak: 'What celestial object is this?',
+          emoji: '☄️',
+          ipa: '/ˈkɑːmɪt/',
+          hint: 'Sao chổi rực sáng',
+          answer: 'comet',
+          choices: [
+            { word: 'comet', emoji: '☄️', ipa: '/ˈkɑːmɪt/' },
+            { word: 'planet', emoji: '🪐', ipa: '/ˈplænɪt/' },
+            { word: 'sun', emoji: '☀️', ipa: '/sʌn/' },
+            { word: 'rocket', emoji: '🚀', ipa: '/ˈrɑːkɪt/' }
+          ]
+        },
+        {
+          mode: 'spell',
+          prompt: 'Spell the festive word!',
+          speak: 'Spell the word light',
+          emoji: '💡',
+          ipa: '/laɪt/',
+          hint: 'Ánh sáng rực rỡ (5 chữ)',
+          word: 'LIGHT'
+        },
+        {
+          mode: 'count',
+          prompt: 'How many stars are dancing in the sky?',
+          speak: 'How many stars are dancing in the sky?',
+          emoji: '⭐',
+          ipa: '/naɪn/',
+          hint: 'Đếm số ngôi sao 3D',
+          count: 9,
+          objType: 'star',
+          answer: 'nine',
+          choices: ['seven', 'eight', 'nine', 'ten']
+        },
+        {
+          mode: 'quiz',
+          prompt: 'What musical instrument plays at the festival?',
+          speak: 'What musical instrument is this?',
+          emoji: '🎸',
+          ipa: '/ɡɪˈtɑːr/',
+          hint: 'Đàn ghi-ta',
+          answer: 'guitar',
+          choices: [
+            { word: 'piano', emoji: '🎹', ipa: '/piˈænoʊ/' },
+            { word: 'drum', emoji: '🥁', ipa: '/drʌm/' },
+            { word: 'guitar', emoji: '🎸', ipa: '/ɡɪˈtɑːr/' },
+            { word: 'trumpet', emoji: '🎺', ipa: '/ˈtrʌmpɪt/' }
+          ]
+        },
+        {
+          mode: 'spell',
+          prompt: 'Spell the final rainbow word!',
+          speak: 'Spell the word smile',
+          emoji: '😊',
+          ipa: '/smaɪl/',
+          hint: 'Nụ cười rạng rỡ (5 chữ)',
+          word: 'SMILE'
+        }
+      ]
+    };
+
+    /* =========================================================
+       2. SOUND ENGINE (Web Audio API + speechSynthesis)
+       ========================================================= */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.sfxEnabled = true;
+        this.voiceEnabled = true;
+        this.enVoice = null;
+        this._initVoiceList();
+      }
+
+      _initVoiceList() {
+        try {
+          if (!('speechSynthesis' in window)) return;
+          const pick = () => {
+            const voices = window.speechSynthesis.getVoices() || [];
+            this.enVoice =
+              voices.find(v => v.lang.startsWith('en-US') && /natural|google|samantha|zira/i.test(v.name)) ||
+              voices.find(v => v.lang.startsWith('en-US')) ||
+              voices.find(v => v.lang.startsWith('en')) ||
+              null;
+          };
+          pick();
+          window.speechSynthesis.onvoiceschanged = pick;
+        } catch (e) {}
+      }
+
+      _ensureCtx() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+
+      playTone(freq, duration = 0.14, type = 'sine', volume = 0.14, delay = 0) {
+        if (!this.sfxEnabled) return;
+        const ctx = this._ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      playClick() {
+        this.playTone(620, 0.07, 'triangle', 0.11);
+      }
+
+      playCorrect() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => this.playTone(n, 0.18, 'triangle', 0.15, i * 0.07));
+      }
+
+      playWrong() {
+        this.playTone(230, 0.16, 'sawtooth', 0.08, 0);
+        this.playTone(175, 0.22, 'sawtooth', 0.08, 0.1);
+      }
+
+      playCrystalCrack() {
+        this.playTone(1320, 0.11, 'sine', 0.12, 0);
+        this.playTone(1760, 0.14, 'triangle', 0.1, 0.04);
+      }
+
+      playCrystalShatter() {
+        const notes = [1046, 1318, 1567, 2093, 2637];
+        notes.forEach((n, i) => this.playTone(n, 0.24, 'triangle', 0.12, i * 0.04));
+      }
+
+      playKeyFly() {
+        this.playTone(587.33, 0.15, 'sine', 0.12, 0);
+        this.playTone(880, 0.18, 'sine', 0.13, 0.12);
+        this.playTone(1174.66, 0.3, 'triangle', 0.16, 0.26);
+      }
+
+      playStep() {
+        this.playTone(340, 0.06, 'sine', 0.07, 0);
+      }
+
+      playFanfare() {
+        const melody = [
+          [523.25, 0], [659.25, 0.11], [783.99, 0.22],
+          [1046.5, 0.34], [783.99, 0.48], [1046.5, 0.6]
+        ];
+        melody.forEach(([f, d]) => this.playTone(f, 0.26, 'triangle', 0.16, d));
+      }
+
+      speak(text) {
+        if (!this.voiceEnabled || !text) return;
+        try {
+          if (!('speechSynthesis' in window)) return;
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'en-US';
+          if (this.enVoice) u.voice = this.enVoice;
+          u.rate = 0.94;
+          u.pitch = 1.08;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+    }
+
+    /* =========================================================
+       3. SAVE SYSTEM (LocalStorage)
+       ========================================================= */
+    const SAVE_KEY = 'unicorn_rescue_3d_save_v1';
+    const SaveSystem = {
+      load() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return {
+          unlockedUpTo: 1,
+          freePlay: false,
+          stars: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
+          bestScores: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
+          bestCorrect: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
+          bestTime: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
+          rescued: [false, false, false, false, false]
+        };
+      },
+      save(data) {
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+        } catch (e) {}
+      }
+    };
+
+    /* =========================================================
+       4. 3D ENGINE (Three.js@0.160.0)
+       ========================================================= */
+    class UnicornWorld {
+      constructor(canvas, onMapIslandClick, onCountObjClick) {
+        this.canvas = canvas;
+        this.onMapIslandClick = onMapIslandClick;
+        this.onCountObjClick = onCountObjClick;
+
+        this.clock = new THREE.Clock();
+        this.scene = new THREE.Scene();
+
+        this.camera = new THREE.PerspectiveCamera(
+          48,
+          window.innerWidth / window.innerHeight,
+          0.1,
+          300
+        );
+        this.camera.position.set(0, 5.5, 16);
+
+        this.renderer = new THREE.WebGLRenderer({
+          canvas: this.canvas,
+          antialias: true,
+          powerPreference: 'high-performance'
+        });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.1;
+        this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+        this.raycaster = new THREE.Raycaster();
+        this.pointer = new THREE.Vector2();
+
+        this.rootGroup = new THREE.Group();
+        this.scene.add(this.rootGroup);
+
+        this.particles = [];
+        this.ambientDust = [];
+        this.clickableMeshes = [];
+        this.animUpdaters = [];
+        this.tweens = [];
+
+        this.targetCamPos = new THREE.Vector3(0, 5.5, 16);
+        this.targetCamLook = new THREE.Vector3(0, 1.2, 0);
+        this.currentCamLook = new THREE.Vector3(0, 1.2, 0);
+
+        this._setupLights();
+        this._setupSkyShader();
+        this._setupAmbientDust();
+        this._bindEvents();
+        this._animate();
+      }
+
+      _setupLights() {
+        this.hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x3b0764, 0.85);
+        this.scene.add(this.hemiLight);
+
+        this.sunLight = new THREE.DirectionalLight(0xfffbeb, 1.85);
+        this.sunLight.position.set(12, 20, 14);
+        this.sunLight.castShadow = true;
+        this.sunLight.shadow.mapSize.set(2048, 2048);
+        this.sunLight.shadow.camera.near = 1;
+        this.sunLight.shadow.camera.far = 65;
+        const d = 18;
+        this.sunLight.shadow.camera.left = -d;
+        this.sunLight.shadow.camera.right = d;
+        this.sunLight.shadow.camera.top = d;
+        this.sunLight.shadow.camera.bottom = -d;
+        this.sunLight.shadow.bias = -0.0008;
+        this.scene.add(this.sunLight);
+
+        this.rimLight = new THREE.PointLight(0xff7eb3, 1.4, 35);
+        this.rimLight.position.set(-8, 6, -6);
+        this.scene.add(this.rimLight);
+      }
+
+      _setupSkyShader() {
+        this.skyUniforms = {
+          uTime: { value: 0 },
+          uTopColor: { value: new THREE.Color(0x1e1b4b) },
+          uMidColor: { value: new THREE.Color(0x6d28d9) },
+          uBottomColor: { value: new THREE.Color(0xf472b6) }
+        };
+
+        const skyGeo = new THREE.SphereGeometry(150, 32, 24);
+        const skyMat = new THREE.ShaderMaterial({
+          side: THREE.BackSide,
+          depthWrite: false,
+          uniforms: this.skyUniforms,
+          vertexShader: `
+            varying vec3 vWorldPos;
+            void main() {
+              vec4 wp = modelMatrix * vec4(position, 1.0);
+              vWorldPos = wp.xyz;
+              gl_Position = projectionMatrix * viewMatrix * wp;
+            }
+          `,
+          fragmentShader: `
+            uniform float uTime;
+            uniform vec3 uTopColor;
+            uniform vec3 uMidColor;
+            uniform vec3 uBottomColor;
+            varying vec3 vWorldPos;
+
+            float hash(vec2 p) {
+              return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+            }
+
+            void main() {
+              vec3 dir = normalize(vWorldPos);
+              float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
+              vec3 col = mix(uBottomColor, uMidColor, smoothstep(0.18, 0.55, h));
+              col = mix(col, uTopColor, smoothstep(0.55, 0.95, h));
+
+              // Soft aurora wave
+              float wave = sin(dir.x * 6.0 + uTime * 0.4) * cos(dir.z * 5.0 - uTime * 0.3);
+              col += vec3(0.08, 0.14, 0.22) * max(0.0, wave) * smoothstep(0.45, 0.85, h);
+
+              // Twinkling stars in upper dome
+              vec2 starUv = floor(dir.xz / (abs(dir.y) + 0.35) * 32.0);
+              float starVal = hash(starUv);
+              if (starVal > 0.985 && h > 0.55) {
+                float twinkle = 0.55 + 0.45 * sin(uTime * 3.5 + starVal * 100.0);
+                col += vec3(1.0, 0.95, 0.85) * twinkle * smoothstep(0.55, 0.8, h);
+              }
+
+              gl_FragColor = vec4(col, 1.0);
+            }
+          `
+        });
+        this.skyMesh = new THREE.Mesh(skyGeo, skyMat);
+        this.scene.add(this.skyMesh);
+      }
+
+      setSkyTheme(top, mid, bottom) {
+        this.skyUniforms.uTopColor.value.setHex(top);
+        this.skyUniforms.uMidColor.value.setHex(mid);
+        this.skyUniforms.uBottomColor.value.setHex(bottom);
+      }
+
+      _setupAmbientDust() {
+        const count = 110;
+        const geo = new THREE.BufferGeometry();
+        const pos = new Float32Array(count * 3);
+        const col = new Float32Array(count * 3);
+        const palette = [
+          new THREE.Color(0xfde68a),
+          new THREE.Color(0xf9a8d4),
+          new THREE.Color(0x67e8f9),
+          new THREE.Color(0xc4b5fd)
+        ];
+        for (let i = 0; i < count; i++) {
+          pos[i * 3] = (Math.random() - 0.5) * 36;
+          pos[i * 3 + 1] = Math.random() * 14 - 2;
+          pos[i * 3 + 2] = (Math.random() - 0.5) * 26;
+          const c = palette[i % palette.length];
+          col[i * 3] = c.r;
+          col[i * 3 + 1] = c.g;
+          col[i * 3 + 2] = c.b;
+        }
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const mat = new THREE.PointsMaterial({
+          size: 0.22,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.85,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        this.dustPoints = new THREE.Points(geo, mat);
+        this.scene.add(this.dustPoints);
+      }
+
+      _bindEvents() {
+        window.addEventListener('resize', () => {
+          this.camera.aspect = window.innerWidth / window.innerHeight;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        this.canvas.addEventListener('pointerdown', (e) => {
+          const rect = this.canvas.getBoundingClientRect();
+          this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          this.raycaster.setFromCamera(this.pointer, this.camera);
+          const hits = this.raycaster.intersectObjects(this.clickableMeshes, true);
+          if (hits.length > 0) {
+            let obj = hits[0].object;
+            while (obj && !obj.userData.clickType) obj = obj.parent;
+            if (!obj) return;
+            if (obj.userData.clickType === 'island' && this.onMapIslandClick) {
+              this.onMapIslandClick(obj.userData.islandId);
+            } else if (obj.userData.clickType === 'countObj' && this.onCountObjClick) {
+              this.onCountObjClick(obj);
+            }
+          }
+        });
+      }
+
+      clearStage() {
+        while (this.rootGroup.children.length > 0) {
+          this.rootGroup.remove(this.rootGroup.children[0]);
+        }
+        this.clickableMeshes = [];
+        this.animUpdaters = [];
+        this.tweens = [];
+      }
+
+      setCamera(pos, look) {
+        this.targetCamPos.set(...pos);
+        this.targetCamLook.set(...look);
+      }
+
+      addTween(obj, prop, targetVec, duration = 0.8, onDone = null) {
+        const start = obj[prop].clone();
+        this.tweens.push({
+          obj,
+          prop,
+          start,
+          target: targetVec.clone(),
+          duration,
+          elapsed: 0,
+          onDone
+        });
+      }
+
+      spawnBurst(origin, count = 34, colors = [0xfbbf24, 0xff6ec7, 0x22d3ee, 0xa78bfa, 0x34d399], shard = false) {
+        const geo = shard
+          ? new THREE.OctahedronGeometry(0.18, 0)
+          : new THREE.SphereGeometry(0.11, 8, 8);
+        for (let i = 0; i < count; i++) {
+          const color = colors[i % colors.length];
+          const mat = new THREE.MeshStandardMaterial({
+            color,
+            emissive: color,
+            emissiveIntensity: 0.65,
+            roughness: 0.25,
+            transparent: true,
+            opacity: shard ? 0.88 : 1
+          });
+          const m = new THREE.Mesh(geo, mat);
+          m.position.copy(origin);
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.random() * Math.PI;
+          const speed = (shard ? 4.5 : 3.2) + Math.random() * 4.5;
+          const vel = new THREE.Vector3(
+            Math.sin(phi) * Math.cos(theta) * speed,
+            Math.abs(Math.cos(phi)) * speed + 2.2,
+            Math.sin(phi) * Math.sin(theta) * speed
+          );
+          this.scene.add(m);
+          this.particles.push({
+            mesh: m,
+            vel,
+            life: 0,
+            maxLife: 0.95 + Math.random() * 0.65,
+            rotSpeed: new THREE.Vector3(Math.random() * 8, Math.random() * 8, Math.random() * 8)
+          });
+        }
+      }
+
+      /* ---------- PROCEDURAL 3D MODELS ---------- */
+      createUnicorn({ bodyColor = 0xffffff, scale = 1, wings = true } = {}) {
+        const group = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.35, metalness: 0.05 });
+        const hoofMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.3, metalness: 0.5 });
+        const snoutMat = new THREE.MeshStandardMaterial({ color: 0xfce7f3, roughness: 0.45 });
+        const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.1 });
+        const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const blushMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.6 });
+        const hornMat = new THREE.MeshStandardMaterial({
+          color: 0xfde047,
+          emissive: 0xf59e0b,
+          emissiveIntensity: 0.35,
+          roughness: 0.2,
+          metalness: 0.75
+        });
+
+        // Body
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.65, 22, 18), bodyMat);
+        body.scale.set(1.22, 0.92, 0.88);
+        body.position.y = 0.88;
+        body.castShadow = true;
+        group.add(body);
+
+        // Legs (4)
+        const legs = [];
+        const legOffsets = [
+          [-0.42, 0.48, 0.26],
+          [0.42, 0.48, 0.26],
+          [-0.42, 0.48, -0.26],
+          [0.42, 0.48, -0.26]
+        ];
+        legOffsets.forEach(([lx, ly, lz]) => {
+          const pivot = new THREE.Group();
+          pivot.position.set(lx, ly, lz);
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.5, 14), bodyMat);
+          leg.position.y = -0.22;
+          leg.castShadow = true;
+          const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.12, 14), hoofMat);
+          hoof.position.y = -0.46;
+          pivot.add(leg, hoof);
+          group.add(pivot);
+          legs.push(pivot);
+        });
+
+        // Neck + Head group
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0.55, 1.25, 0);
+
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.6, 16), bodyMat);
+        neck.rotation.z = -0.35;
+        neck.position.set(-0.08, 0.02, 0);
+        neck.castShadow = true;
+        headGroup.add(neck);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 22, 18), bodyMat);
+        head.position.set(0.12, 0.35, 0);
+        head.scale.set(1.12, 1.0, 0.95);
+        head.castShadow = true;
+        headGroup.add(head);
+
+        const snout = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 14), snoutMat);
+        snout.position.set(0.46, 0.27, 0);
+        snout.scale.set(1.05, 0.82, 0.92);
+        headGroup.add(snout);
+
+        // Eyes & cheeks
+        [-1, 1].forEach(side => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), eyeMat);
+          eye.position.set(0.32, 0.42, side * 0.29);
+          headGroup.add(eye);
+
+          const shine = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), shineMat);
+          shine.position.set(0.37, 0.45, side * 0.32);
+          headGroup.add(shine);
+
+          const blush = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), blushMat);
+          blush.scale.set(0.8, 0.55, 0.5);
+          blush.position.set(0.34, 0.28, side * 0.32);
+          headGroup.add(blush);
+
+          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 12), bodyMat);
+          ear.position.set(-0.02, 0.72, side * 0.2);
+          ear.rotation.x = side * 0.25;
+          ear.rotation.z = 0.15;
+          headGroup.add(ear);
+        });
+
+        // Golden Horn
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.54, 16), hornMat);
+        horn.position.set(0.25, 0.85, 0);
+        horn.rotation.z = -0.35;
+        headGroup.add(horn);
+
+        // Rainbow Mane
+        const rainbow = [0xff6ec7, 0xfbbf24, 0x34d399, 0x38bdf8, 0xa78bfa];
+        for (let i = 0; i < 5; i++) {
+          const tuft = new THREE.Mesh(
+            new THREE.SphereGeometry(0.14 - i * 0.01, 12, 12),
+            new THREE.MeshStandardMaterial({ color: rainbow[i], roughness: 0.4 })
+          );
+          tuft.position.set(0.06 - i * 0.1, 0.65 - i * 0.16, 0);
+          headGroup.add(tuft);
+        }
+        group.add(headGroup);
+
+        // Tail
+        const tailPivot = new THREE.Group();
+        tailPivot.position.set(-0.78, 1.0, 0);
+        for (let i = 0; i < 4; i++) {
+          const puff = new THREE.Mesh(
+            new THREE.SphereGeometry(0.16 - i * 0.02, 12, 12),
+            new THREE.MeshStandardMaterial({ color: rainbow[(i + 2) % rainbow.length], roughness: 0.4 })
+          );
+          puff.position.set(-i * 0.13, -i * 0.09, 0);
+          tailPivot.add(puff);
+        }
+        group.add(tailPivot);
+
+        // Wings
+        const wingPivots = [];
+        if (wings) {
+          [-1, 1].forEach(side => {
+            const wp = new THREE.Group();
+            wp.position.set(0.05, 1.25, side * 0.45);
+            const wingMat = new THREE.MeshStandardMaterial({
+              color: 0xfdf2f8,
+              emissive: 0xf9a8d4,
+              emissiveIntensity: 0.22,
+              roughness: 0.3
+            });
+            const wing = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.45), wingMat);
+            wing.position.set(-0.1, 0.05, side * 0.25);
+            wing.rotation.y = side * -0.35;
+            wing.rotation.x = side * 0.25;
+            wp.add(wing);
+            group.add(wp);
+            wingPivots.push({ pivot: wp, side });
+          });
+        }
+
+        group.scale.setScalar(scale);
+        group.userData.animState = 'idle';
+        return {
+          group,
+          parts: { body, headGroup, legs, tailPivot, wingPivots, horn }
+        };
+      }
+
+      animateUnicorn(u, t, dt) {
+        const s = u.group.userData.animState || 'idle';
+        if (s === 'idle') {
+          u.parts.headGroup.rotation.z = Math.sin(t * 2.2) * 0.06;
+          u.parts.headGroup.rotation.y = Math.sin(t * 1.1) * 0.08;
+          u.parts.tailPivot.rotation.z = Math.sin(t * 4) * 0.16;
+          u.parts.wingPivots.forEach(({ pivot, side }) => {
+            pivot.rotation.x = side * (0.2 + Math.sin(t * 4.5) * 0.18);
+          });
+        } else if (s === 'walk') {
+          const g = t * 11;
+          u.parts.legs[0].rotation.z = Math.sin(g) * 0.45;
+          u.parts.legs[1].rotation.z = -Math.sin(g) * 0.45;
+          u.parts.legs[2].rotation.z = -Math.sin(g) * 0.45;
+          u.parts.legs[3].rotation.z = Math.sin(g) * 0.45;
+          u.parts.tailPivot.rotation.z = Math.sin(t * 8) * 0.25;
+          u.parts.wingPivots.forEach(({ pivot, side }) => {
+            pivot.rotation.x = side * (0.25 + Math.sin(t * 10) * 0.35);
+          });
+        } else if (s === 'celebrate') {
+          u.group.rotation.y += dt * 4.2;
+          u.parts.wingPivots.forEach(({ pivot, side }) => {
+            pivot.rotation.x = side * (0.3 + Math.sin(t * 14) * 0.45);
+          });
+          u.parts.tailPivot.rotation.z = Math.sin(t * 12) * 0.3;
+        }
+      }
+
+      createRainbowArch(radius = 7.5, tube = 0.24) {
+        const arch = new THREE.Group();
+        const colors = [0xff4d6d, 0xff922b, 0xfacc15, 0x4ade80, 0x38bdf8, 0x818cf8, 0xc084fc];
+        colors.forEach((c, idx) => {
+          const band = new THREE.Mesh(
+            new THREE.TorusGeometry(radius - idx * (tube * 1.85), tube, 14, 48, Math.PI),
+            new THREE.MeshStandardMaterial({
+              color: c,
+              emissive: c,
+              emissiveIntensity: 0.25,
+              roughness: 0.3
+            })
+          );
+          arch.add(band);
+        });
+        return arch;
+      }
+
+      createStylizedTree(color = 0x4ade80, scale = 1) {
+        const tree = new THREE.Group();
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.18, 0.28, 1.5, 10),
+          new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 })
+        );
+        trunk.position.y = 0.75;
+        trunk.castShadow = true;
+        tree.add(trunk);
+
+        const leafMat = new THREE.MeshStandardMaterial({ color, roughness: 0.55 });
+        const puff1 = new THREE.Mesh(new THREE.SphereGeometry(0.85, 16, 14), leafMat);
+        puff1.position.y = 1.9;
+        puff1.castShadow = true;
+        const puff2 = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 12), leafMat);
+        puff2.position.set(0.45, 1.65, 0.2);
+        const puff3 = new THREE.Mesh(new THREE.SphereGeometry(0.6, 14, 12), leafMat);
+        puff3.position.set(-0.42, 1.7, -0.18);
+        tree.add(puff1, puff2, puff3);
+        tree.scale.setScalar(scale);
+        return tree;
+      }
+
+      createCountableObject(type) {
+        const g = new THREE.Group();
+        if (type === 'star') {
+          const starShape = new THREE.Shape();
+          for (let i = 0; i < 10; i++) {
+            const r = i % 2 === 0 ? 0.55 : 0.24;
+            const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+            const x = Math.cos(a) * r;
+            const y = Math.sin(a) * r;
+            if (i === 0) starShape.moveTo(x, y);
+            else starShape.lineTo(x, y);
+          }
+          starShape.closePath();
+          const geo = new THREE.ExtrudeGeometry(starShape, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2 });
+          geo.center();
+          const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.4, metalness: 0.45, roughness: 0.2 }));
+          m.castShadow = true;
+          g.add(m);
+        } else if (type === 'heart') {
+          const hs = new THREE.Shape();
+          hs.moveTo(0, -0.35);
+          hs.bezierCurveTo(0.45, -0.05, 0.55, 0.45, 0, 0.28);
+          hs.bezierCurveTo(-0.55, 0.45, -0.45, -0.05, 0, -0.35);
+          const geo = new THREE.ExtrudeGeometry(hs, { depth: 0.18, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04 });
+          geo.center();
+          const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.35, roughness: 0.25 }));
+          m.castShadow = true;
+          g.add(m);
+        } else if (type === 'crystal') {
+          const m = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.48, 0),
+            new THREE.MeshPhysicalMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.35, roughness: 0.1, metalness: 0.15, transparent: true, opacity: 0.88 })
+          );
+          m.scale.set(0.85, 1.3, 0.85);
+          g.add(m);
+        } else if (type === 'apple') {
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 16), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.25 }));
+          body.scale.set(1, 0.92, 1);
+          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.22, 8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+          stem.position.y = 0.42;
+          const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshStandardMaterial({ color: 0x22c55e }));
+          leaf.scale.set(1.4, 0.4, 0.8);
+          leaf.position.set(0.14, 0.42, 0);
+          g.add(body, stem, leaf);
+        } else if (type === 'moon') {
+          const moonShape = new THREE.Shape();
+          moonShape.absarc(0, 0, 0.48, -Math.PI * 0.42, Math.PI * 0.42, false);
+          moonShape.absarc(0.22, 0, 0.38, Math.PI * 0.45, -Math.PI * 0.45, true);
+          const geo = new THREE.ExtrudeGeometry(moonShape, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03 });
+          geo.center();
+          const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xeab308, emissiveIntensity: 0.35, roughness: 0.25 }));
+          g.add(m);
+        } else if (type === 'flower') {
+          const center = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.25 }));
+          g.add(center);
+          const pMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.35 });
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            const petal = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), pMat);
+            petal.scale.set(1, 1, 0.5);
+            petal.position.set(Math.cos(a) * 0.32, Math.sin(a) * 0.32, 0);
+            g.add(petal);
+          }
+        } else if (type === 'gift') {
+          const box = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.62, 0.66), new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: 0.35 }));
+          const ribMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.4, roughness: 0.25 });
+          const r1 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.64, 0.14), ribMat);
+          const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.64, 0.7), ribMat);
+          const bow = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 8, 16), ribMat);
+          bow.position.y = 0.37;
+          g.add(box, r1, r2, bow);
+        }
+        return g;
+      }
+
+      /* ---------- SCENE BUILDERS ---------- */
+      buildMapScene(saveData) {
+        this.clearStage();
+        this.setSkyTheme(0x1e1b4b, 0x5b21b6, 0xf472b6);
+        this.setCamera([0, 7.2, 18.5], [0, 1.4, 0]);
+
+        // Glowing starlight path connecting the 6 islands
+        const pts = ISLANDS_META.map(m => new THREE.Vector3(...m.pos));
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const pathGeo = new THREE.TubeGeometry(curve, 64, 0.12, 8, false);
+        const pathMat = new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.55 });
+        this.rootGroup.add(new THREE.Mesh(pathGeo, pathMat));
+
+        const islandGroups = [];
+        ISLANDS_META.forEach((meta, idx) => {
+          const isUnlocked = saveData.freePlay || meta.id <= saveData.unlockedUpTo;
+          const isCleared = (saveData.stars[meta.id] || 0) > 0;
+
+          const ig = new THREE.Group();
+          ig.position.set(...meta.pos);
+          ig.userData.clickType = 'island';
+          ig.userData.islandId = meta.id;
+
+          // Island rock base (inverted cone)
+          const rock = new THREE.Mesh(
+            new THREE.ConeGeometry(2.0, 2.2, 7),
+            new THREE.MeshStandardMaterial({ color: 0x6b4f3a, roughness: 0.9, flatShading: true })
+          );
+          rock.rotation.x = Math.PI;
+          rock.position.y = -1.1;
+          rock.castShadow = true;
+          ig.add(rock);
+
+          // Grass/Crystal top disc
+          const top = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.15, 2.0, 0.45, 16),
+            new THREE.MeshStandardMaterial({
+              color: isUnlocked ? meta.color : 0x64748b,
+              roughness: 0.55
+            })
+          );
+          top.receiveShadow = true;
+          ig.add(top);
+
+          // Ring halo for unlocked/cleared
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(2.35, 0.06, 10, 32),
+            new THREE.MeshBasicMaterial({
+              color: isCleared ? 0x10b981 : isUnlocked ? 0xfbbf24 : 0x475569,
+              transparent: true,
+              opacity: isUnlocked ? 0.85 : 0.35
+            })
+          );
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = 0.2;
+          ig.add(ring);
+
+          // Props per island
+          if (meta.id === 1) {
+            const miniTree = this.createStylizedTree(0x4ade80, 0.55);
+            miniTree.position.set(-0.85, 0.22, -0.5);
+            ig.add(miniTree);
+          } else if (meta.id === 2) {
+            const crys = new THREE.Mesh(
+              new THREE.OctahedronGeometry(0.65, 0),
+              new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x06b6d4, emissiveIntensity: 0.5, transparent: true, opacity: 0.85 })
+            );
+            crys.position.set(-0.7, 0.85, -0.4);
+            ig.add(crys);
+          } else if (meta.id === 3) {
+            const arch = this.createRainbowArch(1.1, 0.06);
+            arch.position.set(0, 0.25, -0.3);
+            ig.add(arch);
+          } else if (meta.id === 4) {
+            const cl = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 12), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+            cl.scale.set(1.6, 0.7, 1.1);
+            cl.position.set(-0.6, 0.85, -0.4);
+            ig.add(cl);
+          } else if (meta.id === 5) {
+            const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 1.3, 12), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+            tower.position.set(0, 0.85, -0.6);
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.75, 12), new THREE.MeshStandardMaterial({ color: 0xec4899 }));
+            roof.position.set(0, 1.85, -0.6);
+            ig.add(tower, roof);
+          } else if (meta.id === 6) {
+            const star = this.createCountableObject('star');
+            star.position.set(0, 1.25, -0.4);
+            ig.add(star);
+          }
+
+          // Mini unicorn on the island
+          const miniUni = this.createUnicorn({ bodyColor: meta.unicornColor, scale: 0.58 });
+          miniUni.group.position.set(0.35, 0.22, 0.35);
+          miniUni.group.rotation.y = -0.45;
+          ig.add(miniUni.group);
+
+          this.rootGroup.add(ig);
+          this.clickableMeshes.push(ig);
+          islandGroups.push({ ig, basePos: meta.pos[1], phase: idx * 1.1, miniUni });
+        });
+
+        this.animUpdaters.push((t, dt) => {
+          islandGroups.forEach(({ ig, basePos, phase, miniUni }) => {
+            ig.position.y = basePos + Math.sin(t * 1.4 + phase) * 0.28;
+            this.animateUnicorn(miniUni, t + phase, dt);
+          });
+        });
+      }
+
+      buildLevel1() {
+        this.clearStage();
+        this.setSkyTheme(0x0284c7, 0x38bdf8, 0xfbcfe8);
+        this.setCamera([0, 2.5, 9.6], [0, 1.1, 0]);
+
+        // Grassy rainbow forest floor
+        const ground = new THREE.Mesh(
+          new THREE.CylinderGeometry(9.5, 8.0, 1.4, 32),
+          new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.8 })
+        );
+        ground.position.y = -0.7;
+        ground.receiveShadow = true;
+        this.rootGroup.add(ground);
+
+        // Rainbow arch behind
+        const arch = this.createRainbowArch(6.8, 0.22);
+        arch.position.set(0, 0, -3.8);
+        this.rootGroup.add(arch);
+
+        // Trees & mushrooms
+        const treeConfigs = [
+          [-4.8, -2.2, 0x22c55e, 1.1],
+          [4.8, -2.0, 0x34d399, 1.15],
+          [-3.2, -3.8, 0xf472b6, 0.9],
+          [3.5, -3.5, 0xa78bfa, 0.95]
+        ];
+        treeConfigs.forEach(([x, z, col, sc]) => {
+          const tr = this.createStylizedTree(col, sc);
+          tr.position.set(x, 0, z);
+          this.rootGroup.add(tr);
+        });
+
+        // Glowing mushrooms
+        [[-2.5, 1.2], [2.6, 0.9], [-1.7, -1.6]].forEach(([mx, mz]) => {
+          const mush = new THREE.Group();
+          const st = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.35, 10), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+          st.position.y = 0.17;
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xbe123c, emissiveIntensity: 0.25 }));
+          cap.position.y = 0.32;
+          mush.add(st, cap);
+          mush.position.set(mx, 0, mz);
+          this.rootGroup.add(mush);
+        });
+
+        // Cute hero unicorn
+        const uni = this.createUnicorn({ bodyColor: 0xffffff, scale: 1.25 });
+        uni.group.position.set(0, 0, 0.4);
+        uni.group.rotation.y = -0.35;
+        this.rootGroup.add(uni.group);
+
+        this.animUpdaters.push((t, dt) => {
+          this.animateUnicorn(uni, t, dt);
+        });
+
+        return { unicorn: uni };
+      }
+
+      buildLevel2() {
+        this.clearStage();
+        this.setSkyTheme(0x0f172a, 0x312e81, 0x701a75);
+        this.setCamera([0, 2.5, 9.2], [0, 1.15, 0]);
+
+        // Cave floor
+        const floor = new THREE.Mesh(
+          new THREE.CylinderGeometry(9, 8.5, 1.2, 24),
+          new THREE.MeshStandardMaterial({ color: 0x3b0764, roughness: 0.75, flatShading: true })
+        );
+        floor.position.y = -0.6;
+        floor.receiveShadow = true;
+        this.rootGroup.add(floor);
+
+        // Cave crystal pillars around perimeter
+        const crysColors = [0x22d3ee, 0xc084fc, 0xf472b6, 0x38bdf8];
+        for (let i = 0; i < 10; i++) {
+          const ang = (i / 10) * Math.PI + Math.PI * 0.05;
+          const r = 5.4 + (i % 2) * 0.9;
+          const h = 2.0 + (i % 3) * 0.9;
+          const c = new THREE.Mesh(
+            new THREE.ConeGeometry(0.65, h, 5),
+            new THREE.MeshStandardMaterial({
+              color: crysColors[i % crysColors.length],
+              emissive: crysColors[i % crysColors.length],
+              emissiveIntensity: 0.35,
+              roughness: 0.2,
+              flatShading: true
+            })
+          );
+          c.position.set(Math.cos(ang) * r, h * 0.45, -Math.sin(ang) * r * 0.75 - 0.5);
+          c.rotation.z = (Math.random() - 0.5) * 0.3;
+          this.rootGroup.add(c);
+        }
+
+        // Trapped baby unicorn
+        const uni = this.createUnicorn({ bodyColor: 0xfbcfe8, scale: 1.15 });
+        uni.group.position.set(0, 0.05, 0.2);
+        uni.group.rotation.y = -0.35;
+        this.rootGroup.add(uni.group);
+
+        // Translucent reflective Crystal Cage
+        const cageGroup = new THREE.Group();
+        cageGroup.position.set(0, 1.3, 0.2);
+
+        const crystalMat = new THREE.MeshPhysicalMaterial({
+          color: 0x67e8f9,
+          emissive: 0x0e7490,
+          emissiveIntensity: 0.3,
+          roughness: 0.08,
+          metalness: 0.15,
+          transmission: 0.45,
+          transparent: true,
+          opacity: 0.62,
+          flatShading: true
+        });
+        const outerCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(1.9, 1), crystalMat);
+        outerCrystal.scale.set(1.05, 1.25, 1.05);
+        cageGroup.add(outerCrystal);
+
+        const wire = new THREE.LineSegments(
+          new THREE.EdgesGeometry(new THREE.OctahedronGeometry(1.92, 1)),
+          new THREE.LineBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.7 })
+        );
+        wire.scale.set(1.05, 1.25, 1.05);
+        cageGroup.add(wire);
+
+        this.rootGroup.add(cageGroup);
+
+        // Point light inside crystal
+        const cLight = new THREE.PointLight(0x22d3ee, 2.2, 8);
+        cLight.position.set(0, 1.5, 0.5);
+        this.rootGroup.add(cLight);
+
+        this.animUpdaters.push((t, dt) => {
+          this.animateUnicorn(uni, t, dt);
+          if (cageGroup.visible) {
+            cageGroup.rotation.y = Math.sin(t * 0.6) * 0.15;
+            outerCrystal.emissiveIntensity = 0.28 + Math.sin(t * 3) * 0.08;
+          }
+        });
+
+        return { unicorn: uni, cageGroup, crystalMat };
+      }
+
+      buildLevel3() {
+        this.clearStage();
+        this.setSkyTheme(0x0369a1, 0x38bdf8, 0xfde68a);
+        this.setCamera([0, 3.6, 11.4], [0, 1.2, 0]);
+
+        // Left & Right grassy banks
+        const bankMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.8 });
+        const leftBank = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1.2, 7.5), bankMat);
+        leftBank.position.set(-4.6, -0.6, 0);
+        leftBank.receiveShadow = true;
+        const rightBank = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1.2, 7.5), bankMat);
+        rightBank.position.set(4.6, -0.6, 0);
+        rightBank.receiveShadow = true;
+        this.rootGroup.add(leftBank, rightBank);
+
+        // Flowing sparkling river between banks
+        const riverMat = new THREE.MeshStandardMaterial({
+          color: 0x0ea5e9,
+          emissive: 0x0284c7,
+          emissiveIntensity: 0.35,
+          roughness: 0.15,
+          metalness: 0.3
+        });
+        const river = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 8.2, 12, 16), riverMat);
+        river.rotation.x = -Math.PI / 2;
+        river.position.y = -0.35;
+        this.rootGroup.add(river);
+
+        // 3D 7-color Rainbow Bridge arching from x=-2.5 to x=+2.5
+        const bridgeGroup = new THREE.Group();
+        const rainbowColors = [0xff4d6d, 0xff922b, 0xfacc15, 0x4ade80, 0x38bdf8, 0x818cf8, 0xc084fc];
+        const planks = 15;
+        for (let i = 0; i < planks; i++) {
+          const u = i / (planks - 1); // 0..1
+          const x = -2.6 + u * 5.2;
+          const y = Math.sin(u * Math.PI) * 1.45 + 0.08;
+          const slope = Math.cos(u * Math.PI) * 0.52;
+          const plank = new THREE.Mesh(
+            new THREE.BoxGeometry(0.42, 0.16, 1.85),
+            new THREE.MeshStandardMaterial({
+              color: rainbowColors[i % rainbowColors.length],
+              roughness: 0.35
+            })
+          );
+          plank.position.set(x, y, 0);
+          plank.rotation.z = slope;
+          plank.castShadow = true;
+          plank.receiveShadow = true;
+          bridgeGroup.add(plank);
+        }
+        this.rootGroup.add(bridgeGroup);
+
+        // Magic Tree on left bank (for behind / between)
+        const magicTree = this.createStylizedTree(0xf472b6, 1.05);
+        magicTree.position.set(-4.0, 0, -0.4);
+        this.rootGroup.add(magicTree);
+
+        // Open Magic Treasure Box on left bank (for "in")
+        const boxGroup = new THREE.Group();
+        boxGroup.position.set(-3.5, 0.05, 1.5);
+        const boxMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45 });
+        const boxTrim = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 });
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.16, 1.4), boxTrim);
+        const wallF = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.75, 0.14), boxMat);
+        wallF.position.set(0, 0.38, 0.63);
+        const wallB = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.75, 0.14), boxMat);
+        wallB.position.set(0, 0.38, -0.63);
+        const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.75, 1.4), boxMat);
+        wallL.position.set(-0.78, 0.38, 0);
+        const wallR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.75, 1.4), boxMat);
+        wallR.position.set(0.78, 0.38, 0);
+        boxGroup.add(base, wallF, wallB, wallL, wallR);
+        this.rootGroup.add(boxGroup);
+
+        // Finish Flag on right bank
+        const flagGroup = new THREE.Group();
+        flagGroup.position.set(4.1, 0, 0);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.8, 10), new THREE.MeshStandardMaterial({ color: 0xfde047, metalness: 0.6 }));
+        pole.position.y = 1.4;
+        const banner = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.65, 0.08), new THREE.MeshStandardMaterial({ color: 0xec4899, emissive: 0xdb2777, emissiveIntensity: 0.3 }));
+        banner.position.set(0.55, 2.35, 0);
+        flagGroup.add(pole, banner);
+        this.rootGroup.add(flagGroup);
+
+        // Hero unicorn
+        const uni = this.createUnicorn({ bodyColor: 0xbae6fd, scale: 0.95 });
+        this.rootGroup.add(uni.group);
+
+        this.animUpdaters.push((t, dt) => {
+          this.animateUnicorn(uni, t, dt);
+          river.position.z = Math.sin(t * 2) * 0.25;
+          banner.rotation.y = Math.sin(t * 4) * 0.18;
+        });
+
+        return { unicorn: uni, magicTree, boxGroup, flagGroup };
+      }
+
+      buildLevel4() {
+        this.clearStage();
+        this.setSkyTheme(0x0ea5e9, 0x7dd3fc, 0xfdf2f8);
+        this.setCamera([0, 2.6, 10.6], [0, 1.6, 0]);
+
+        // Fluffy Cloud Platform
+        const cloudGroup = new THREE.Group();
+        const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
+        const puffPositions = [
+          [0, -0.4, 0, 2.6, 0.9, 2.0],
+          [-2.3, -0.3, 0.4, 1.8, 0.8, 1.5],
+          [2.3, -0.3, 0.3, 1.9, 0.8, 1.6],
+          [-1.1, -0.2, -1.2, 1.7, 0.85, 1.4],
+          [1.2, -0.2, -1.1, 1.7, 0.85, 1.4]
+        ];
+        puffPositions.forEach(([x, y, z, sx, sy, sz]) => {
+          const p = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), cloudMat);
+          p.position.set(x, y, z);
+          p.scale.set(sx, sy, sz);
+          p.receiveShadow = true;
+          cloudGroup.add(p);
+        });
+        this.rootGroup.add(cloudGroup);
+
+        // Cute cheerleader unicorn on side cloud
+        const uni = this.createUnicorn({ bodyColor: 0xfef08a, scale: 0.95 });
+        uni.group.position.set(-3.4, 0.35, 0.9);
+        uni.group.rotation.y = 0.55;
+        this.rootGroup.add(uni.group);
+
+        // Container for countable 3D objects
+        const itemsContainer = new THREE.Group();
+        this.rootGroup.add(itemsContainer);
+
+        const spawnEntries = [];
+        this.animUpdaters.push((t, dt) => {
+          this.animateUnicorn(uni, t, dt);
+          spawnEntries.forEach((entry, idx) => {
+            entry.mesh.position.y = entry.baseY + Math.sin(t * 2.2 + idx * 0.9) * 0.16;
+            entry.mesh.rotation.y += dt * 1.1;
+          });
+        });
+
+        return { unicorn: uni, itemsContainer, spawnEntries };
+      }
+
+      buildLevel5() {
+        this.clearStage();
+        this.setSkyTheme(0x1e1b4b, 0x4c1d95, 0xfb7185);
+        this.setCamera([0, 3.4, 12.2], [0, 1.9, 0]);
+
+        // Courtyard floor
+        const floor = new THREE.Mesh(
+          new THREE.CylinderGeometry(10, 9.5, 1.2, 32),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 })
+        );
+        floor.position.y = -0.6;
+        floor.receiveShadow = true;
+        this.rootGroup.add(floor);
+
+        // Carpet path
+        const carpet = new THREE.Mesh(
+          new THREE.BoxGeometry(2.6, 0.06, 6.5),
+          new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.6 })
+        );
+        carpet.position.set(0, 0.03, 2.2);
+        this.rootGroup.add(carpet);
+
+        // Castle structure
+        const castle = new THREE.Group();
+        castle.position.set(0, 0, -2.0);
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.55 });
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: 0.4 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.25 });
+
+        // Left & right walls beside gate
+        const wL = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.6, 1.4), wallMat);
+        wL.position.set(-2.3, 1.8, 0);
+        const wR = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.6, 1.4), wallMat);
+        wR.position.set(2.3, 1.8, 0);
+        const topBridge = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.2, 1.4), wallMat);
+        topBridge.position.set(0, 3.6, 0);
+        castle.add(wL, wR, topBridge);
+
+        // Twin towers
+        [-3.6, 3.6].forEach(tx => {
+          const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 5.2, 16), wallMat);
+          tower.position.set(tx, 2.6, 0.2);
+          tower.castShadow = true;
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(1.25, 2.0, 16), roofMat);
+          roof.position.set(tx, 6.1, 0.2);
+          const finial = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), goldMat);
+          finial.position.set(tx, 7.15, 0.2);
+          castle.add(tower, roof, finial);
+        });
+
+        // Center spire
+        const cSpire = new THREE.Mesh(new THREE.ConeGeometry(1.0, 2.1, 16), roofMat);
+        cSpire.position.set(0, 5.25, 0);
+        castle.add(cSpire);
+
+        // Double Magic Doors with pivots
+        const doorMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.5 });
+        const leftDoorPivot = new THREE.Group();
+        leftDoorPivot.position.set(-1.1, 1.45, 0.55);
+        const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(1.08, 2.9, 0.18), doorMat);
+        leftDoor.position.x = 0.54;
+        leftDoorPivot.add(leftDoor);
+
+        const rightDoorPivot = new THREE.Group();
+        rightDoorPivot.position.set(1.1, 1.45, 0.55);
+        const rightDoor = new THREE.Mesh(new THREE.BoxGeometry(1.08, 2.9, 0.18), doorMat);
+        rightDoor.position.x = -0.54;
+        rightDoorPivot.add(rightDoor);
+        castle.add(leftDoorPivot, rightDoorPivot);
+
+        // Glowing Golden Lock Core
+        const lockMesh = new THREE.Mesh(
+          new THREE.TorusGeometry(0.36, 0.09, 12, 24),
+          new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.7, metalness: 0.7 })
+        );
+        lockMesh.position.set(0, 1.5, 0.72);
+        castle.add(lockMesh);
+
+        this.rootGroup.add(castle);
+
+        // Captive herd waiting inside/behind the gate
+        const herdColors = [0xffffff, 0xfbcfe8, 0xbae6fd, 0xfef08a, 0xddd6fe];
+        const herd = herdColors.map((col, idx) => {
+          const u = this.createUnicorn({ bodyColor: col, scale: 0.78 });
+          u.group.position.set((idx - 2) * 1.15, 0.05, -4.5);
+          u.group.rotation.y = -Math.PI / 2;
+          this.rootGroup.add(u.group);
+          return u;
+        });
+
+        this.animUpdaters.push((t, dt) => {
+          lockMesh.rotation.z = Math.sin(t * 2) * 0.1;
+          herd.forEach((u, i) => this.animateUnicorn(u, t + i * 0.5, dt));
+        });
+
+        return { castle, leftDoorPivot, rightDoorPivot, lockMesh, herd };
+      }
+
+      buildLevel6() {
+        this.clearStage();
+        this.setSkyTheme(0x090d2c, 0x4338ca, 0xf43f5e);
+        this.setCamera([0, 3.0, 10.6], [0, 1.4, 0]);
+
+        const stage = new THREE.Mesh(
+          new THREE.CylinderGeometry(7.2, 6.2, 1.0, 32),
+          new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.4, metalness: 0.25 })
+        );
+        stage.position.y = -0.5;
+        stage.receiveShadow = true;
+        this.rootGroup.add(stage);
+
+        const arch = this.createRainbowArch(6.2, 0.2);
+        arch.position.set(0, 0, -2.8);
+        this.rootGroup.add(arch);
+
+        const herdColors = [0xffffff, 0xfbcfe8, 0xbae6fd, 0xfef08a, 0xddd6fe];
+        const dancers = herdColors.map((col, idx) => {
+          const u = this.createUnicorn({ bodyColor: col, scale: 0.88 });
+          const angle = ((idx - 2) * 0.42);
+          u.group.position.set(Math.sin(angle) * 3.8, 0, -Math.cos(angle) * 1.2 + 0.8);
+          u.group.rotation.y = -Math.PI / 2 + angle * 0.4;
+          this.rootGroup.add(u.group);
+          return u;
+        });
+
+        this.animUpdaters.push((t, dt) => {
+          dancers.forEach((u, i) => {
+            u.group.position.y = Math.abs(Math.sin(t * 3 + i * 0.7)) * 0.28;
+            this.animateUnicorn(u, t + i, dt);
+          });
+        });
+
+        return { dancers };
+      }
+
+      _animate() {
+        requestAnimationFrame(() => this._animate());
+        const dt = Math.min(this.clock.getDelta(), 0.05);
+        const elapsed = this.clock.elapsedTime;
+
+        this.skyUniforms.uTime.value = elapsed;
+
+        // Smooth camera glide
+        this.camera.position.lerp(this.targetCamPos, 1 - Math.exp(-4.5 * dt));
+        this.currentCamLook.lerp(this.targetCamLook, 1 - Math.exp(-5.0 * dt));
+        this.camera.lookAt(this.currentCamLook);
+
+        // Ambient dust gentle drift
+        if (this.dustPoints) {
+          this.dustPoints.rotation.y = elapsed * 0.03;
+        }
+
+        // Updaters
+        this.animUpdaters.forEach(fn => fn(elapsed, dt));
+
+        // Tweens
+        for (let i = this.tweens.length - 1; i >= 0; i--) {
+          const tw = this.tweens[i];
+          tw.elapsed += dt;
+          const p = Math.min(1, tw.elapsed / tw.duration);
+          const ease = 1 - Math.pow(1 - p, 3);
+          tw.obj[tw.prop].lerpVectors(tw.start, tw.target, ease);
+          if (p >= 1) {
+            this.tweens.splice(i, 1);
+            if (tw.onDone) tw.onDone();
+          }
+        }
+
+        // Particles
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const pt = this.particles[i];
+          pt.life += dt;
+          if (pt.life >= pt.maxLife) {
+            this.scene.remove(pt.mesh);
+            this.particles.splice(i, 1);
+            continue;
+          }
+          pt.vel.y -= 9.5 * dt;
+          pt.mesh.position.addScaledVector(pt.vel, dt);
+          pt.mesh.rotation.x += pt.rotSpeed.x * dt;
+          pt.mesh.rotation.y += pt.rotSpeed.y * dt;
+          const s = 1 - pt.life / pt.maxLife;
+          pt.mesh.scale.setScalar(Math.max(0.01, s));
+          pt.mesh.material.opacity = s;
+        }
+
+        this.renderer.render(this.scene, this.camera);
+      }
+    }
+
+    /* =========================================================
+       5. GAME CONTROLLER
+       ========================================================= */
+    class GameApp {
+      constructor() {
+        this.sound = new SoundEngine();
+        this.save = SaveSystem.load();
+        this.world = new UnicornWorld(
+          document.getElementById('game-canvas'),
+          (islandId) => this.tryStartLevel(islandId),
+          (obj) => this.handleCountObjTap(obj)
+        );
+
+        this.state = 'MAP'; // MAP | PLAYING | MODAL
+        this.currentLevel = 1;
+        this.qIndex = 0;
+        this.correctCount = 0;
+        this.levelScore = 0;
+        this.totalRunScore = 0;
+        this.levelStartMs = 0;
+        this.timerInterval = null;
+        this.lockedInput = false;
+        this.timeouts = [];
+        this.sceneRefs = null;
+        this.tapCountTracker = 0;
+
+        // Spelling state
+        this.spellTarget = '';
+        this.spellLetters = []; // shuffled tiles { char, used }
+        this.spellSlots = [];   // filled tile index or null
+
+        this._cacheDOM();
+        this._bindUI();
+        this._bindKeyboardSafe();
+        this.showMap();
+      }
+
+      _cacheDOM() {
+        this.elMapScreen = document.getElementById('map-screen');
+        this.elIslandsDock = document.getElementById('islands-dock');
+        this.elGameplayUI = document.getElementById('gameplay-ui');
+        this.elProgressPill = document.getElementById('hud-progress-pill');
+        this.elLevelLabel = document.getElementById('hud-level-label');
+        this.elProgressFill = document.getElementById('hud-progress-fill');
+        this.elQCounter = document.getElementById('hud-q-counter');
+        this.elRescued = document.getElementById('hud-rescued');
+        this.elScore = document.getElementById('hud-score');
+        this.elTimer = document.getElementById('hud-timer');
+        this.elQEmoji = document.getElementById('q-emoji');
+        this.elQPrompt = document.getElementById('q-prompt');
+        this.elQIpa = document.getElementById('q-ipa');
+        this.elQHint = document.getElementById('q-hint');
+        this.elAnswerDeck = document.getElementById('answer-deck');
+        this.elToast = document.getElementById('feedback-toast');
+        this.elModal = document.getElementById('result-modal');
+        this.elBtnUnlockAll = document.getElementById('btn-unlock-all');
+        this.elBtnSfx = document.getElementById('btn-sfx');
+        this.elBtnVoice = document.getElementById('btn-voice');
+      }
+
+      _bindUI() {
+        document.getElementById('btn-home').addEventListener('click', () => {
+          this.sound.playClick();
+          this.showMap();
+        });
+
+        document.querySelectorAll('.quick-lvl-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            this.sound.playClick();
+            const lvl = Number(btn.dataset.lvl);
+            // Quick-nav lets the player jump directly to any level anytime
+            this.startLevel(lvl);
+          });
+        });
+
+        this.elBtnUnlockAll.addEventListener('click', () => {
+          this.sound.playClick();
+          this.save.freePlay = !this.save.freePlay;
+          SaveSystem.save(this.save);
+          this._updateHUD();
+          if (this.state === 'MAP') {
+            this._renderMapCards();
+            this.world.buildMapScene(this.save);
+          }
+          this.showToast(
+            this.save.freePlay ? '🔓 Đã mở tự do tất cả 6 màn!' : '🔒 Đã bật chế độ mở khóa tuần tự!',
+            '#8b5cf6'
+          );
+        });
+
+        this.elBtnSfx.addEventListener('click', () => {
+          this.sound.sfxEnabled = !this.sound.sfxEnabled;
+          this.elBtnSfx.textContent = this.sound.sfxEnabled ? '🔊' : '🔇';
+        });
+
+        this.elBtnVoice.addEventListener('click', () => {
+          this.sound.voiceEnabled = !this.sound.voiceEnabled;
+          this.elBtnVoice.textContent = this.sound.voiceEnabled ? '🗣️' : '🔕';
+        });
+
+        document.getElementById('btn-speak').addEventListener('click', () => {
+          const q = QUESTIONS_DB[this.currentLevel][this.qIndex];
+          if (q) this.sound.speak(q.speak || q.prompt);
+        });
+
+        document.getElementById('btn-summary').addEventListener('click', () => {
+          this.sound.playClick();
+          this.showCampaignSummary();
+        });
+      }
+
+      /* Unikey & CapsLock safe keyboard handler for Level 2 & Bonus spelling */
+      _bindKeyboardSafe() {
+        window.addEventListener('keydown', (e) => {
+          if (this.state !== 'PLAYING' || this.lockedInput) return;
+          const q = QUESTIONS_DB[this.currentLevel]?.[this.qIndex];
+          if (!q) return;
+          const isSpellMode = this.currentLevel === 2 || q.mode === 'spell';
+          if (!isSpellMode) return;
+
+          if (e.code === 'Backspace') {
+            e.preventDefault();
+            this._removeLastSpellLetter();
+            return;
+          }
+
+          // Extract physical Latin letter A-Z from e.code (immune to Unikey Telex/VNI & CapsLock)
+          let ch = null;
+          const codeMatch = /^Key([A-Z])$/.exec(e.code);
+          if (codeMatch) {
+            ch = codeMatch[1];
+          } else if (/^[a-zA-Z]$/.test(e.key)) {
+            ch = e.key.toUpperCase();
+          }
+
+          if (ch) {
+            e.preventDefault();
+            this._pickTileByChar(ch);
+          }
+        });
+      }
+
+      _clearTimeouts() {
+        this.timeouts.forEach(id => clearTimeout(id));
+        this.timeouts = [];
+      }
+
+      _later(fn, ms) {
+        const id = setTimeout(fn, ms);
+        this.timeouts.push(id);
+        return id;
+      }
+
+      _updateHUD() {
+        const rescuedCount = this.save.rescued.filter(Boolean).length;
+        this.elRescued.textContent = `${rescuedCount}/5`;
+        const totalStarsScore = Object.values(this.save.bestScores).reduce((a, b) => a + b, 0);
+        this.elScore.textContent = this.state === 'PLAYING' ? this.levelScore : totalStarsScore;
+
+        this.elBtnUnlockAll.classList.toggle('active-mode', this.save.freePlay);
+        this.elBtnUnlockAll.innerHTML = this.save.freePlay
+          ? '🔓 <span>Đang mở tự do</span>'
+          : '🔒 <span>Mở tự do</span>';
+
+        document.querySelectorAll('.quick-lvl-btn').forEach(btn => {
+          const lvl = Number(btn.dataset.lvl);
+          btn.classList.toggle('current', this.state === 'PLAYING' && this.currentLevel === lvl);
+          btn.classList.toggle('cleared', (this.save.stars[lvl] || 0) > 0);
+        });
+      }
+
+      _startTimer() {
+        this._stopTimer();
+        this.levelStartMs = Date.now();
+        this.elTimer.textContent = '00:00';
+        this.timerInterval = setInterval(() => {
+          const sec = Math.floor((Date.now() - this.levelStartMs) / 1000);
+          this.elTimer.textContent = this._formatTime(sec);
+        }, 500);
+      }
+
+      _stopTimer() {
+        if (this.timerInterval) {
+          clearInterval(this.timerInterval);
+          this.timerInterval = null;
+        }
+      }
+
+      _formatTime(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      showToast(msg, bg = '#10b981') {
+        this.elToast.textContent = msg;
+        this.elToast.style.background = bg;
+        this.elToast.classList.add('show');
+        setTimeout(() => this.elToast.classList.remove('show'), 1100);
+      }
+
+      /* ---------- MAP VIEW ---------- */
+      showMap() {
+        this._clearTimeouts();
+        this._stopTimer();
+        this.elModal.classList.remove('open');
+        this.state = 'MAP';
+        this.elGameplayUI.style.display = 'none';
+        this.elProgressPill.style.display = 'none';
+        this.elMapScreen.style.display = 'flex';
+        this.elTimer.textContent = '00:00';
+        this._updateHUD();
+        this._renderMapCards();
+        this.world.buildMapScene(this.save);
+      }
+
+      _renderMapCards() {
+        this.elIslandsDock.innerHTML = '';
+        ISLANDS_META.forEach(meta => {
+          const unlocked = this.save.freePlay || meta.id <= this.save.unlockedUpTo;
+          const stars = this.save.stars[meta.id] || 0;
+          const card = document.createElement('div');
+          card.className = `island-card ${unlocked ? '' : 'locked'} ${stars > 0 ? 'cleared' : ''}`;
+          card.innerHTML = `
+            <span class="island-num">Màn ${meta.id}</span>
+            <span class="island-emoji">${unlocked ? meta.emoji : '🔒'}</span>
+            <div class="island-name">${meta.name}</div>
+            <div class="island-mech">${meta.mech}</div>
+            <div class="island-stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+          `;
+          card.addEventListener('click', () => {
+            this.sound.playClick();
+            this.tryStartLevel(meta.id);
+          });
+          this.elIslandsDock.appendChild(card);
+        });
+      }
+
+      tryStartLevel(levelId) {
+        const unlocked = this.save.freePlay || levelId <= this.save.unlockedUpTo;
+        if (!unlocked) {
+          this.sound.playWrong();
+          this.showToast(`🔒 Hoàn thành Màn ${levelId - 1} hoặc bấm "Mở tự do" nhé!`, '#f43f5e');
+          return;
+        }
+        this.startLevel(levelId);
+      }
+
+      /* ---------- START LEVEL ---------- */
+      startLevel(levelId) {
+        this._clearTimeouts();
+        this.elModal.classList.remove('open');
+        this.state = 'PLAYING';
+        this.currentLevel = levelId;
+        this.qIndex = 0;
+        this.correctCount = 0;
+        this.levelScore = 0;
+        this.lockedInput = false;
+
+        this.elMapScreen.style.display = 'none';
+        this.elGameplayUI.style.display = 'flex';
+        this.elProgressPill.style.display = 'inline-flex';
+
+        const meta = ISLANDS_META[levelId - 1];
+        this.elLevelLabel.textContent = `Màn ${levelId}: ${meta.name}`;
+
+        if (levelId === 1) this.sceneRefs = this.world.buildLevel1();
+        else if (levelId === 2) this.sceneRefs = this.world.buildLevel2();
+        else if (levelId === 3) this.sceneRefs = this.world.buildLevel3();
+        else if (levelId === 4) this.sceneRefs = this.world.buildLevel4();
+        else if (levelId === 5) this.sceneRefs = this.world.buildLevel5();
+        else this.sceneRefs = this.world.buildLevel6();
+
+        this._startTimer();
+        this._updateHUD();
+        this._renderQuestion();
+      }
+
+      _renderQuestion() {
+        const list = QUESTIONS_DB[this.currentLevel];
+        const q = list[this.qIndex];
+        this.lockedInput = false;
+
+        this.elQCounter.textContent = `${this.qIndex + 1}/${list.length}`;
+        this.elProgressFill.style.width = `${((this.qIndex) / list.length) * 100}%`;
+
+        this.elQEmoji.textContent = q.emoji;
+        this.elQPrompt.textContent = q.prompt;
+        this.elQIpa.textContent = q.ipa;
+        this.elQHint.textContent = `Gợi ý: ${q.hint}`;
+
+        // Speak question aloud
+        this.sound.speak(q.speak || q.prompt);
+
+        const mode = this.currentLevel === 6 ? q.mode : null;
+
+        if (this.currentLevel === 1 || mode === 'quiz') {
+          this._renderChoiceCards(q, true);
+        } else if (this.currentLevel === 2 || mode === 'spell') {
+          this._renderSpellingUI(q);
+        } else if (this.currentLevel === 3) {
+          this._stageLevel3Pose(q.pose);
+          this._renderPrepositionCards(q);
+        } else if (this.currentLevel === 4 || mode === 'count') {
+          this._stageLevel4Objects(q);
+          this._renderNumberCards(q);
+        } else if (this.currentLevel === 5) {
+          this._renderChoiceCards(q, true);
+        }
+      }
+
+      /* Màn 1 & 5 & Quiz cards */
+      _renderChoiceCards(q, showIpa = true) {
+        const labels = ['A', 'B', 'C', 'D'];
+        this.elAnswerDeck.innerHTML = `<div class="choices-grid cols-4"></div>`;
+        const grid = this.elAnswerDeck.firstElementChild;
+
+        q.choices.forEach((c, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'choice-btn';
+          btn.innerHTML = `
+            <span class="choice-tag">${labels[idx]}</span>
+            <span class="choice-emoji">${c.emoji}</span>
+            <span class="choice-word">${c.word}</span>
+            ${showIpa && c.ipa ? `<span class="choice-ipa">${c.ipa}</span>` : ''}
+          `;
+          btn.addEventListener('click', () => {
+            if (this.lockedInput) return;
+            this.sound.speak(c.word);
+            this._evaluateAnswer(c.word === q.answer, btn);
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      /* Màn 2: Spelling + Unikey-safe tiles */
+      _renderSpellingUI(q) {
+        this.spellTarget = q.word.toUpperCase();
+        const chars = this.spellTarget.split('');
+        // Add 2 fun decoy letters
+        const alphabet = 'AEIOURSTLNMPBCDFGHK';
+        const decoys = [];
+        while (decoys.length < 2) {
+          const r = alphabet[Math.floor(Math.random() * alphabet.length)];
+          if (!chars.includes(r)) decoys.push(r);
+        }
+        const pool = [...chars, ...decoys].sort(() => Math.random() - 0.5);
+        this.spellLetters = pool.map(ch => ({ char: ch, used: false }));
+        this.spellSlots = new Array(chars.length).fill(null);
+
+        this._refreshSpellingDOM();
+      }
+
+      _refreshSpellingDOM(stateClass = '') {
+        this.elAnswerDeck.innerHTML = `
+          <div class="spelling-panel">
+            <div class="word-slots" id="spell-slots"></div>
+            <div class="letter-tiles" id="spell-tiles"></div>
+            <div class="spelling-controls">
+              <span>⌨️ Gõ phím A-Z (an toàn Unikey/CapsLock) hoặc bấm thẻ chữ</span>
+              <button class="mini-btn" id="btn-spell-back">⌫ Xóa</button>
+              <button class="mini-btn" id="btn-spell-clear">🔄 Nhập lại</button>
+            </div>
+          </div>
+        `;
+
+        const slotsWrap = document.getElementById('spell-slots');
+        this.spellSlots.forEach((tileIdx, slotIdx) => {
+          const slot = document.createElement('div');
+          const hasChar = tileIdx !== null;
+          slot.className = `letter-slot ${hasChar ? 'filled' : ''} ${stateClass}`;
+          slot.textContent = hasChar ? this.spellLetters[tileIdx].char : '';
+          slot.addEventListener('click', () => {
+            if (this.lockedInput || tileIdx === null) return;
+            this.sound.playClick();
+            this.spellLetters[tileIdx].used = false;
+            this.spellSlots[slotIdx] = null;
+            this._refreshSpellingDOM();
+          });
+          slotsWrap.appendChild(slot);
+        });
+
+        const tilesWrap = document.getElementById('spell-tiles');
+        this.spellLetters.forEach((item, tileIdx) => {
+          const btn = document.createElement('button');
+          btn.className = 'letter-tile';
+          btn.textContent = item.char;
+          btn.disabled = item.used;
+          btn.addEventListener('click', () => this._pickTileIndex(tileIdx));
+          tilesWrap.appendChild(btn);
+        });
+
+        document.getElementById('btn-spell-back').addEventListener('click', () => this._removeLastSpellLetter());
+        document.getElementById('btn-spell-clear').addEventListener('click', () => {
+          if (this.lockedInput) return;
+          this.spellLetters.forEach(l => (l.used = false));
+          this.spellSlots.fill(null);
+          this._refreshSpellingDOM();
+        });
+      }
+
+      _pickTileByChar(ch) {
+        const idx = this.spellLetters.findIndex(item => !item.used && item.char === ch);
+        if (idx !== -1) this._pickTileIndex(idx);
+      }
+
+      _pickTileIndex(tileIdx) {
+        if (this.lockedInput) return;
+        const emptySlot = this.spellSlots.indexOf(null);
+        if (emptySlot === -1) return;
+        this.sound.playClick();
+        this.spellLetters[tileIdx].used = true;
+        this.spellSlots[emptySlot] = tileIdx;
+        this._refreshSpellingDOM();
+
+        // Check if word complete
+        if (!this.spellSlots.includes(null)) {
+          const formed = this.spellSlots.map(i => this.spellLetters[i].char).join('');
+          if (formed === this.spellTarget) {
+            this.lockedInput = true;
+            this._refreshSpellingDOM('correct-slot');
+            this.sound.speak(this.spellTarget.toLowerCase());
+            this._onSpellingSuccess();
+          } else {
+            this.lockedInput = true;
+            this._refreshSpellingDOM('wrong-slot');
+            this.sound.playWrong();
+            this.showToast('Chưa đúng rồi, thử ghép lại nhé!', '#f43f5e');
+            this._later(() => {
+              this.spellLetters.forEach(l => (l.used = false));
+              this.spellSlots.fill(null);
+              this.lockedInput = false;
+              this._refreshSpellingDOM();
+            }, 650);
+          }
+        }
+      }
+
+      _removeLastSpellLetter() {
+        if (this.lockedInput) return;
+        for (let i = this.spellSlots.length - 1; i >= 0; i--) {
+          if (this.spellSlots[i] !== null) {
+            this.sound.playClick();
+            this.spellLetters[this.spellSlots[i]].used = false;
+            this.spellSlots[i] = null;
+            this._refreshSpellingDOM();
+            break;
+          }
+        }
+      }
+
+      _onSpellingSuccess() {
+        this.correctCount++;
+        this.levelScore += 120;
+        this._updateHUD();
+
+        const isLast = this.qIndex === QUESTIONS_DB[this.currentLevel].length - 1;
+        if (this.currentLevel === 2 && this.sceneRefs) {
+          if (isLast) {
+            this.sound.playCrystalShatter();
+            this.sceneRefs.cageGroup.visible = false;
+            this.world.spawnBurst(new THREE.Vector3(0, 1.3, 0.2), 45, [0x67e8f9, 0xe0f2fe, 0xc084fc, 0xfbbf24], true);
+            this.sceneRefs.unicorn.group.userData.animState = 'celebrate';
+            this.showToast('💎 VỠ TAN PHA LÊ! Kỳ lân đã tự do! 🦄', '#10b981');
+          } else {
+            this.sound.playCrystalCrack();
+            this.world.spawnBurst(new THREE.Vector3(0, 1.4, 0.4), 22, [0x67e8f9, 0xa78bfa], true);
+            const shrink = 1 - ((this.qIndex + 1) / QUESTIONS_DB[2].length) * 0.22;
+            this.sceneRefs.cageGroup.scale.setScalar(shrink);
+            this.showToast(`💥 Nứt pha lê! (${this.qIndex + 1}/${QUESTIONS_DB[2].length})`, '#22d3ee');
+          }
+        } else {
+          this.sound.playCorrect();
+          this.world.spawnBurst(new THREE.Vector3(0, 1.6, 0), 30);
+          this.showToast('✨ Chuẩn xác! +120 điểm!', '#10b981');
+        }
+
+        this._later(() => this._nextQuestion(), 1250);
+      }
+
+      /* Màn 3: Preposition 3D staging & Bridge Crossing */
+      _stageLevel3Pose(pose) {
+        if (!this.sceneRefs) return;
+        const u = this.sceneRefs.unicorn;
+        u.group.userData.animState = 'idle';
+        u.group.rotation.y = 0; // facing right across bridge
+
+        if (pose === 'on') {
+          u.group.position.set(0, 1.52, 0);
+        } else if (pose === 'under') {
+          u.group.position.set(0, -0.22, 0.2);
+        } else if (pose === 'behind') {
+          u.group.position.set(-4.0, 0.05, -1.75);
+        } else if (pose === 'in') {
+          u.group.position.set(-3.5, 0.22, 1.5);
+        } else if (pose === 'next to') {
+          u.group.position.set(-2.9, 0.05, 1.3);
+        } else if (pose === 'above') {
+          u.group.position.set(0, 2.95, 0);
+        } else if (pose === 'between') {
+          u.group.position.set(-3.1, 0.05, -0.2);
+        }
+      }
+
+      _renderPrepositionCards(q) {
+        const labels = ['A', 'B', 'C', 'D'];
+        this.elAnswerDeck.innerHTML = `<div class="choices-grid cols-4"></div>`;
+        const grid = this.elAnswerDeck.firstElementChild;
+        q.choices.forEach((word, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'choice-btn';
+          btn.innerHTML = `
+            <span class="choice-tag">${labels[idx]}</span>
+            <span class="choice-word" style="font-size:1.18rem;">${word}</span>
+          `;
+          btn.addEventListener('click', () => {
+            if (this.lockedInput) return;
+            this.sound.speak(q.prompt.replace('___', word));
+            this._evaluateAnswer(word === q.answer, btn);
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      /* Màn 4: Spawn N 3D countable objects on clouds */
+      _stageLevel4Objects(q) {
+        if (!this.sceneRefs) return;
+        const { itemsContainer, spawnEntries } = this.sceneRefs;
+        while (itemsContainer.children.length > 0) itemsContainer.remove(itemsContainer.children[0]);
+        spawnEntries.length = 0;
+        this.tapCountTracker = 0;
+
+        // Also clear old clickables except nothing else in level 4
+        this.world.clickableMeshes = [];
+
+        const n = q.count;
+        const cols = Math.min(n, 4);
+        const rows = Math.ceil(n / 4);
+
+        for (let i = 0; i < n; i++) {
+          const mesh = this.world.createCountableObject(q.objType);
+          const col = i % 4;
+          const row = Math.floor(i / 4);
+          const itemsInThisRow = row === rows - 1 ? n - row * 4 : 4;
+          const x = (col - (itemsInThisRow - 1) / 2) * 1.75 + 0.5;
+          const y = (rows === 1 ? 1.85 : 2.55 - row * 1.35);
+          const z = (row - 0.5) * 0.4;
+
+          mesh.position.set(x, y, z);
+          mesh.userData.clickType = 'countObj';
+          mesh.userData.countIdx = i + 1;
+          itemsContainer.add(mesh);
+          this.world.clickableMeshes.push(mesh);
+          spawnEntries.push({ mesh, baseY: y });
+        }
+      }
+
+      handleCountObjTap(obj) {
+        if (this.state !== 'PLAYING') return;
+        this.tapCountTracker++;
+        this.sound.playClick();
+        obj.scale.setScalar(1.32);
+        this._later(() => obj.scale.setScalar(1), 200);
+        this.world.spawnBurst(obj.position, 10, [0xfde047, 0x22d3ee]);
+      }
+
+      _renderNumberCards(q) {
+        const labels = ['A', 'B', 'C', 'D'];
+        const numMap = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+        this.elAnswerDeck.innerHTML = `<div class="choices-grid cols-4"></div>`;
+        const grid = this.elAnswerDeck.firstElementChild;
+        q.choices.forEach((word, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'choice-btn';
+          btn.innerHTML = `
+            <span class="choice-tag">${labels[idx]}</span>
+            <span class="choice-emoji">${numMap[word] || ''}</span>
+            <span class="choice-word">${word}</span>
+          `;
+          btn.addEventListener('click', () => {
+            if (this.lockedInput) return;
+            this.sound.speak(word);
+            this._evaluateAnswer(word === q.answer, btn);
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      /* Evaluate Choice Answer across Levels 1, 3, 4, 5, 6 */
+      _evaluateAnswer(isCorrect, btnEl) {
+        if (isCorrect) {
+          this.lockedInput = true;
+          btnEl.classList.add('correct');
+          this.correctCount++;
+          this.levelScore += 100;
+          this._updateHUD();
+
+          if (this.currentLevel === 3 && this.sceneRefs) {
+            // Animate unicorn crossing the rainbow bridge to finish flag!
+            this.sound.playCorrect();
+            const u = this.sceneRefs.unicorn;
+            u.group.userData.animState = 'walk';
+            u.group.position.set(-2.5, 0.35, 0);
+            this.showToast('🌈 Kỳ lân bước qua cầu tới đích!', '#10b981');
+            this.world.addTween(u.group, 'position', new THREE.Vector3(0, 1.55, 0), 0.48, () => {
+              this.sound.playStep();
+              this.world.addTween(u.group, 'position', new THREE.Vector3(3.3, 0.1, 0), 0.55, () => {
+                u.group.userData.animState = 'celebrate';
+                this.world.spawnBurst(new THREE.Vector3(3.6, 1.2, 0), 32);
+                this._later(() => this._nextQuestion(), 650);
+              });
+            });
+            return;
+          }
+
+          if (this.currentLevel === 5 && this.sceneRefs) {
+            // Forge Golden Key & fly it into the Castle Lock!
+            this.sound.playKeyFly();
+            const keyGroup = new THREE.Group();
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.65, metalness: 0.85, roughness: 0.2 });
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 10, 20), goldMat);
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.75, 10), goldMat);
+            shaft.rotation.z = Math.PI / 2;
+            shaft.position.x = 0.55;
+            const tooth1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.08), goldMat);
+            tooth1.position.set(0.75, -0.14, 0);
+            keyGroup.add(ring, shaft, tooth1);
+            keyGroup.position.set(0, 1.1, 5.2);
+            this.world.rootGroup.add(keyGroup);
+
+            const isFinal = this.qIndex === QUESTIONS_DB[5].length - 1;
+            this.showToast(isFinal ? '🗝️ MỞ CỔNG LÂU ĐÀI! GIẢI CỨU BẦY KỲ LÂN! 🦄' : '🗝️ Chìa khóa vàng mở khóa phong ấn!', '#f59e0b');
+
+            this.world.addTween(keyGroup, 'position', new THREE.Vector3(0, 1.5, -1.2), 0.65, () => {
+              this.world.rootGroup.remove(keyGroup);
+              this.world.spawnBurst(new THREE.Vector3(0, 1.6, -1.2), 36, [0xfde047, 0xff6ec7, 0x22d3ee]);
+
+              if (isFinal) {
+                this.sound.playFanfare();
+                this.sceneRefs.lockMesh.visible = false;
+                this.world.addTween(this.sceneRefs.leftDoorPivot, 'rotation', new THREE.Euler(0, -1.9, 0), 0.75);
+                this.world.addTween(this.sceneRefs.rightDoorPivot, 'rotation', new THREE.Euler(0, 1.9, 0), 0.75);
+                this.sceneRefs.herd.forEach((u, idx) => {
+                  u.group.userData.animState = 'walk';
+                  u.group.rotation.y = -Math.PI / 2;
+                  this.world.addTween(
+                    u.group,
+                    'position',
+                    new THREE.Vector3((idx - 2) * 1.45, 0.08, 2.2),
+                    1.0,
+                    () => { u.group.userData.animState = 'celebrate'; }
+                  );
+                });
+                this._later(() => this._nextQuestion(), 1550);
+              } else {
+                this._later(() => this._nextQuestion(), 650);
+              }
+            });
+            return;
+          }
+
+          // Default celebration (Level 1, 4, 6)
+          this.sound.playCorrect();
+          this.world.spawnBurst(new THREE.Vector3(0, 1.5, 0.3), 30);
+          if (this.sceneRefs?.unicorn) {
+            const u = this.sceneRefs.unicorn;
+            u.group.userData.animState = 'celebrate';
+            this._later(() => { u.group.userData.animState = 'idle'; }, 900);
+          }
+          this.showToast('✨ Chính xác! +100 điểm!', '#10b981');
+          this._later(() => this._nextQuestion(), 950);
+        } else {
+          btnEl.classList.add('wrong');
+          btnEl.disabled = true;
+          this.sound.playWrong();
+          this.levelScore = Math.max(0, this.levelScore - 15);
+          this._updateHUD();
+          this.showToast('💫 Thử đáp án khác nhé!', '#f43f5e');
+        }
+      }
+
+      _nextQuestion() {
+        const list = QUESTIONS_DB[this.currentLevel];
+        this.qIndex++;
+        if (this.qIndex >= list.length) {
+          this._finishLevel();
+        } else {
+          this._renderQuestion();
+        }
+      }
+
+      /* ---------- LEVEL COMPLETE & CAMPAIGN VICTORY ---------- */
+      _finishLevel() {
+        this._stopTimer();
+        this.state = 'MODAL';
+        this.elProgressFill.style.width = '100%';
+
+        const list = QUESTIONS_DB[this.currentLevel];
+        const totalQ = list.length;
+        const elapsedSec = Math.max(1, Math.floor((Date.now() - this.levelStartMs) / 1000));
+        const timeBonus = Math.max(0, 150 - elapsedSec * 2);
+        const finalScore = this.levelScore + timeBonus;
+
+        const ratio = this.correctCount / totalQ;
+        const stars = ratio >= 0.9 ? 3 : ratio >= 0.65 ? 2 : 1;
+
+        // Save progress
+        if (stars > (this.save.stars[this.currentLevel] || 0)) {
+          this.save.stars[this.currentLevel] = stars;
+        }
+        if (finalScore > (this.save.bestScores[this.currentLevel] || 0)) {
+          this.save.bestScores[this.currentLevel] = finalScore;
+        }
+        if (this.correctCount > (this.save.bestCorrect[this.currentLevel] || 0)) {
+          this.save.bestCorrect[this.currentLevel] = this.correctCount;
+        }
+        if (!this.save.bestTime[this.currentLevel] || elapsedSec < this.save.bestTime[this.currentLevel]) {
+          this.save.bestTime[this.currentLevel] = elapsedSec;
+        }
+        if (this.currentLevel <= 5) {
+          this.save.rescued[this.currentLevel - 1] = true;
+        }
+        if (this.currentLevel >= this.save.unlockedUpTo && this.currentLevel < 6) {
+          this.save.unlockedUpTo = this.currentLevel + 1;
+        }
+        SaveSystem.save(this.save);
+        this._updateHUD();
+
+        this.sound.playFanfare();
+        this.world.spawnBurst(new THREE.Vector3(0, 2.2, 0), 50);
+
+        const rescuedTotal = this.save.rescued.filter(Boolean).length;
+        const meta = ISLANDS_META[this.currentLevel - 1];
+
+        document.getElementById('modal-stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+        document.getElementById('modal-title').textContent =
+          this.currentLevel === 5 && rescuedTotal === 5
+            ? '👑 CHIẾN THẮNG! GIẢI CỨU 5/5 KỲ LÂN!'
+            : `Hoàn thành Màn ${this.currentLevel}: ${meta.name}!`;
+
+        document.getElementById('modal-desc').textContent =
+          this.currentLevel === 5
+            ? 'Cánh cổng Lâu Đài Phép Thuật đã mở toang, cả bầy kỳ lân đã đoàn tụ!'
+            : this.currentLevel === 6
+            ? 'Tuyệt đỉnh! Bạn đã chinh phục Lễ Hội Sao Băng!'
+            : `Bé kỳ lân ở ${meta.name} đã được giải cứu an toàn!`;
+
+        document.getElementById('stat-correct').textContent = `${this.correctCount}/${totalQ}`;
+        document.getElementById('stat-time').textContent = this._formatTime(elapsedSec);
+        document.getElementById('stat-unicorns').textContent = `${rescuedTotal}/5`;
+        document.getElementById('stat-score').textContent = finalScore;
+
+        const actions = document.getElementById('modal-actions');
+        actions.innerHTML = '';
+
+        const btnMap = document.createElement('button');
+        btnMap.className = 'cta-btn cta-secondary';
+        btnMap.textContent = '🗺️ Về Bản Đồ';
+        btnMap.onclick = () => this.showMap();
+        actions.appendChild(btnMap);
+
+        const btnReplay = document.createElement('button');
+        btnReplay.className = 'cta-btn cta-secondary';
+        btnReplay.textContent = '🔄 Chơi lại';
+        btnReplay.onclick = () => this.startLevel(this.currentLevel);
+        actions.appendChild(btnReplay);
+
+        if (this.currentLevel < 6) {
+          const btnNext = document.createElement('button');
+          btnNext.className = 'cta-btn cta-primary';
+          btnNext.textContent = `Màn ${this.currentLevel + 1} ▶`;
+          btnNext.onclick = () => this.startLevel(this.currentLevel + 1);
+          actions.appendChild(btnNext);
+        }
+
+        if (this.currentLevel >= 5) {
+          const btnSum = document.createElement('button');
+          btnSum.className = 'cta-btn cta-gold';
+          btnSum.textContent = '🏆 Tổng Kết Chiến Dịch';
+          btnSum.onclick = () => this.showCampaignSummary();
+          actions.appendChild(btnSum);
+        }
+
+        this.elModal.classList.add('open');
+      }
+
+      showCampaignSummary() {
+        const rescuedTotal = this.save.rescued.filter(Boolean).length;
+        let totalCorrect = 0;
+        let totalQuestions = 0;
+        let totalScore = 0;
+        let totalTime = 0;
+        let totalStars = 0;
+
+        for (let lvl = 1; lvl <= 5; lvl++) {
+          totalQuestions += QUESTIONS_DB[lvl].length;
+          totalCorrect += this.save.bestCorrect[lvl] || 0;
+          totalScore += this.save.bestScores[lvl] || 0;
+          totalTime += this.save.bestTime[lvl] || 0;
+          totalStars += this.save.stars[lvl] || 0;
+        }
+        // Include bonus level 6 if played
+        if ((this.save.stars[6] || 0) > 0) {
+          totalScore += this.save.bestScores[6] || 0;
+        }
+
+        const avgStars = rescuedTotal === 0 ? 0 : Math.min(3, Math.max(1, Math.round(totalStars / 5)));
+        document.getElementById('modal-stars').textContent =
+          avgStars > 0 ? '⭐'.repeat(avgStars) + '☆'.repeat(3 - avgStars) : '☆☆☆';
+        document.getElementById('modal-title').textContent =
+          rescuedTotal === 5 ? '🎉 ĐẠI THẮNG UNICORN RESCUE!' : '🏆 BẢNG TỔNG KẾT CHIẾN DỊCH';
+        document.getElementById('modal-desc').textContent =
+          rescuedTotal === 5
+            ? 'Xuất sắc! Toàn bộ 5/5 kỳ lân tại 5 vùng đất đã được giải cứu!'
+            : `Bạn đã giải cứu ${rescuedTotal}/5 kỳ lân. Hãy hoàn thành đủ 5 màn để đạt 5/5 nhé!`;
+
+        document.getElementById('stat-correct').textContent = `${totalCorrect}/${totalQuestions}`;
+        document.getElementById('stat-time').textContent = this._formatTime(totalTime);
+        document.getElementById('stat-unicorns').textContent = `${rescuedTotal}/5`;
+        document.getElementById('stat-score').textContent = totalScore;
+
+        const actions = document.getElementById('modal-actions');
+        actions.innerHTML = '';
+
+        const btnClose = document.createElement('button');
+        btnClose.className = 'cta-btn cta-primary';
+        btnClose.textContent = '🗺️ Tiếp tục phiêu lưu';
+        btnClose.onclick = () => {
+          this.elModal.classList.remove('open');
+          if (this.state === 'MODAL') this.showMap();
+        };
+        actions.appendChild(btnClose);
+
+        const btnReset = document.createElement('button');
+        btnReset.className = 'cta-btn cta-secondary';
+        btnReset.textContent = '🗑️ Xóa tiến độ';
+        btnReset.onclick = () => {
+          localStorage.removeItem(SAVE_KEY);
+          this.save = SaveSystem.load();
+          this.elModal.classList.remove('open');
+          this.showMap();
+          this.showToast('Đã đặt lại hành trình mới!', '#8b5cf6');
+        };
+        actions.appendChild(btnReset);
+
+        this.elModal.classList.add('open');
+      }
+    }
+
+    // Boot Game
+    window.addEventListener('DOMContentLoaded', () => {
+      new GameApp();
+    });
+  </script>
+</body>
+</html>
+```
